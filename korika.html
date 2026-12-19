@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<link rel="icon" href="favicon0.png" type="image/png">
+<meta name="google-site-verification" content="kLCS6z8Lb3jZLTBq6-TJDJSFEFtRTSW3B3IMBYlx5wo" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Koridor Kaçışı</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; user-select: none; }
+        html, body {
+            margin: 0; padding: 0; width: 100vw; height: 100vh;
+            background-color: #87CEEB; color: #2c3e50;
+            font-family: 'Fredoka', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden; display: flex; justify-content: center; align-items: center;
+        }
+        #game-wrapper {
+            position: relative; width: 100vw; height: 100vh;
+            display: flex; justify-content: center; align-items: center; background: #e0f7fa;
+        }
+        canvas { display: block; }
+
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, rgba(135, 206, 235, 0.85) 0%, rgba(224, 247, 250, 0.92) 100%);
+            backdrop-filter: blur(8px);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 100; padding: 20px;
+        }
+        .hidden { display: none !important; }
+
+        .menu-card {
+            background: rgba(255, 255, 255, 0.92);
+            border: 3px solid #ffffff;
+            border-radius: 28px;
+            padding: 32px 38px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 520px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 42px; margin: 0 0 10px 0; color: #800020;
+            letter-spacing: 1px; text-transform: uppercase;
+            text-shadow: 2px 3px 0px rgba(128, 0, 32, 0.15);
+        }
+        p.subtitle {
+            color: #546e7a; margin: 0 0 22px 0; font-size: 15px; line-height: 1.5;
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 14px;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .btn {
+            background: linear-gradient(180deg, #a00028 0%, #800020 100%);
+            color: #ffffff; border: none; padding: 16px 28px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 19px; font-weight: 600; letter-spacing: 0.8px;
+            border-radius: 16px; cursor: pointer;
+            box-shadow: 0 6px 0 #4d0013, 0 12px 20px rgba(128, 0, 32, 0.3);
+            transition: transform 0.12s, box-shadow 0.12s, filter 0.15s;
+            width: 100%;
+        }
+        .btn:hover {
+            filter: brightness(1.08);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 #4d0013, 0 15px 24px rgba(128, 0, 32, 0.35);
+        }
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #4d0013, 0 6px 12px rgba(128, 0, 32, 0.25);
+        }
+
+        .btn-char {
+            background: linear-gradient(180deg, #2980b9 0%, #1f618d 100%);
+            box-shadow: 0 6px 0 #154360, 0 12px 20px rgba(41, 128, 185, 0.3);
+        }
+        .btn-secondary {
+            background: linear-gradient(180deg, #795548 0%, #5d4037 100%);
+            box-shadow: 0 6px 0 #3e2723, 0 12px 20px rgba(93, 64, 55, 0.25);
+        }
+
+        .selected-badge {
+            background: #f1c40f; color: #3e2723; font-weight: 700;
+            padding: 6px 16px; border-radius: 20px; font-size: 14px;
+            margin-bottom: 14px; display: inline-block;
+            box-shadow: 0 3px 8px rgba(241, 196, 15, 0.35);
+        }
+
+        .gold-wallet-badge {
+            background: #fff8e1; color: #d35400; border: 2px solid #f1c40f;
+            font-weight: 700; padding: 6px 18px; border-radius: 20px; font-size: 16px;
+            margin-bottom: 16px; display: inline-block;
+        }
+
+        .char-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        .char-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f8f9fa;
+            border: 3px solid #dfe6e9;
+            border-radius: 16px;
+            padding: 12px 18px;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-align: left;
+        }
+        .char-item:hover {
+            border-color: #3498db;
+            background: #ebf5fb;
+        }
+        .char-item.active {
+            border-color: #27ae60;
+            background: #e8f8f5;
+            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.2);
+        }
+        .char-item.locked {
+            background: #f4f6f7;
+            border-color: #d5dbdb;
+        }
+        .char-info h3 {
+            margin: 0 0 3px 0; font-size: 20px; color: #2c3e50;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .char-info span {
+            font-size: 13px; color: #636e72; font-weight: 500;
+        }
+        .char-color-dot {
+            width: 16px; height: 16px; border-radius: 50%; display: inline-block; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        .char-status {
+            font-size: 13px; font-weight: 700; padding: 6px 14px;
+            border-radius: 12px; background: #dfe6e9; color: #2d3436;
+            white-space: nowrap;
+        }
+        .char-item.active .char-status {
+            background: #27ae60; color: #ffffff;
+        }
+        .char-item.locked .char-status {
+            background: #f39c12; color: #ffffff;
+        }
+
+        #hud {
+            position: absolute; top: 20px; left: 20px; right: 170px;
+            display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 10px;
+            font-size: 16px; font-weight: 700; pointer-events: none; z-index: 50;
+        }
+        .hud-box {
+            background: rgba(255, 255, 255, 0.94); padding: 8px 14px;
+            border-radius: 14px; border: 2px solid #dfe6e9;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); color: #2c3e50;
+        }
+
+        #pause-btn {
+            position: absolute; top: 20px; right: 20px; z-index: 60;
+            background: #34495e; color: #fff; border: 2px solid #5d6d7e; padding: 10px 20px;
+            font-family: 'Fredoka', sans-serif; font-size: 15px; font-weight: 600;
+            border-radius: 12px; cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); transition: all 0.15s; pointer-events: auto;
+        }
+        #pause-btn:hover { background: #2c3e50; transform: scale(1.04); }
+
+        #touch-controls {
+            position: absolute; bottom: 40px; width: 100%; display: flex;
+            justify-content: space-between; padding: 0 30px; z-index: 70; pointer-events: none;
+        }
+        .control-group { display: flex; gap: 12px; pointer-events: auto; }
+        .t-btn {
+            background: rgba(52, 73, 94, 0.85); border: 2px solid rgba(255,255,255,0.7);
+            color: white; font-size: 30px; font-weight: bold; width: 75px; height: 75px;
+            border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3); transition: background 0.1s;
+        }
+        .t-btn:active { background: rgba(128, 0, 32, 0.9); transform: scale(0.95); }
+
+        /* OYUN İÇİ BİLDİRİM BANNER'I */
+        #game-notification {
+            position: absolute; top: 32px; left: 50%; transform: translateX(-50%) translateY(-25px);
+            background: rgba(44, 62, 80, 0.96); color: white; padding: 12px 28px; border-radius: 24px;
+            font-size: 17px; font-weight: 700; z-index: 200;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35); border: 2px solid rgba(255,255,255,0.25);
+            opacity: 0; pointer-events: none; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+        }
+        #game-notification.show {
+            opacity: 1; transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+<div id="game-wrapper">
+    <button id="pause-btn" class="hidden" onclick="togglePause()">DURAKLAT [ESC]</button>
+
+    <div id="hud" class="hidden">
+        <div class="hud-box">KARAKTER: <span id="char-hud" style="color: #800020;">Faruk</span></div>
+        <div class="hud-box">CAN: <span id="life-hud" style="color: #e74c3c;">❤️</span></div>
+        <div class="hud-box">ALTIN: <span id="coin-hud" style="color: #d35400;">0</span></div>
+        <div class="hud-box">SKOR: <span id="score-hud" style="color: #2980b9;">0</span> <span id="mult-hud" style="color:#27ae60;"></span></div>
+        <div class="hud-box">REKOR: <span id="high-score-hud" style="color: #8e44ad;">0</span></div>
+    </div>
+
+    <!-- OYUN İÇİ BİLDİRİM ALANI -->
+    <div id="game-notification"></div>
+
+    <div id="touch-controls" class="hidden">
+        <div class="control-group">
+            <button class="t-btn" onclick="movePlayer('left')">◀</button>
+            <button class="t-btn" onclick="movePlayer('right')">▶</button>
+        </div>
+        <div class="control-group">
+            <button class="t-btn" onclick="movePlayer('slide')" style="background: rgba(192, 57, 43, 0.9);">▼</button>
+            <button class="t-btn" onclick="movePlayer('jump')" style="background: rgba(39, 174, 96, 0.9);">▲</button>
+        </div>
+    </div>
+
+    <!-- ANA MENÜ -->
+    <div id="main-menu" class="screen">
+        <div class="menu-card">
+            <h1>KORİDOR KAÇIŞI</h1>
+            <p class="subtitle">
+                Engellerin üstünden atla, yüksek kemerlerin altından eğilerek geç ve altınları topla!<br>
+                <b>[SOL/SAĞ]</b> Şerit &nbsp;|&nbsp; <b>[YUKARI]</b> Zıpla &nbsp;|&nbsp; <b>[AŞAĞI]</b> Eğil
+            </p>
+            <div class="gold-wallet-badge" id="menu-total-gold">Toplam Altın: 0 🪙</div>
+            <div class="selected-badge" id="menu-selected-char">Seçili Karakter: Faruk (Standart)</div>
+            <div class="menu-buttons">
+                <button class="btn" onclick="startGame()">OYUNU BAŞLAT</button>
+                <button class="btn btn-char" onclick="openCharMenu()">KARAKTERLER</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- KARAKTERLER MENÜSÜ -->
+    <div id="char-menu" class="screen hidden">
+        <div class="menu-card">
+            <h1 style="font-size: 34px; color: #1f618d;">KARAKTER SEÇİMİ</h1>
+            <div class="gold-wallet-badge" id="char-menu-gold">Toplam Altın: 0 🪙</div>
+            <div class="char-list" id="char-list-container"></div>
+            <div class="menu-buttons">
+                <button class="btn btn-secondary" onclick="closeCharMenu()">ANA MENÜYE DÖN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DURAKLATMA EKRANI -->
+    <div id="pause-screen" class="screen hidden">
+        <div class="menu-card">
+            <h1>DURAKLATILDI</h1>
+            <p class="subtitle">Soluklanma molası, maceraya devam etmeye hazır mısın?</p>
+            <div class="menu-buttons">
+                <button class="btn" onclick="togglePause()">DEVAM ET</button>
+                <button class="btn btn-secondary" onclick="returnToMenu()">ANA MENÜYE DÖN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- OYUN BİTTİ EKRANI -->
+    <div id="game-over-screen" class="screen hidden">
+        <div class="menu-card">
+            <h1 style="color: #c0392b;">YAKALANDIN!</h1>
+            <p id="final-stats-text" class="subtitle" style="font-size: 17px; color: #2c3e50;"></p>
+            <div class="menu-buttons">
+                <button class="btn" onclick="startGame()">TEKRAR OYNA</button>
+                <button class="btn btn-char" onclick="openCharMenuFromOver()">KARAKTERLER</button>
+                <button class="btn btn-secondary" onclick="returnToMenu()">ANA MENÜ</button>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    let canvasWidth = window.innerWidth;
+    let canvasHeight = window.innerHeight;
+
+    // ---- KARAKTER VERİLERİ & FİYATLAR ----
+    const CHARACTERS = {
+        faruk: {
+            id: 'faruk', name: 'Faruk', desc: 'Standart koşucu (Ek özellik yok)',
+            price: 0, scoreMult: 1, extraLives: 0,
+            shirtColor: 0x2980b9, pantsColor: 0xecf0f1, hairColor: 0xf39c12, dotHex: '#2980b9'
+        },
+        fatih: {
+            id: 'fatih', name: 'Fatih', desc: 'Çifte Skor (2x Puan Kazancı)',
+            price: 50, scoreMult: 2, extraLives: 0,
+            shirtColor: 0x27ae60, pantsColor: 0x2c3e50, hairColor: 0x3e2723, dotHex: '#27ae60'
+        },
+        mahmut: {
+            id: 'mahmut', name: 'Mahmut', desc: 'Yedek Can (+1 Kalkan Hakkı)',
+            price: 100, scoreMult: 1, extraLives: 1,
+            shirtColor: 0xe67e22, pantsColor: 0x34495e, hairColor: 0x1c1c1c, dotHex: '#e67e22'
+        },
+        sezgin: {
+            id: 'sezgin', name: 'Sezgin', desc: 'Çifte Skor (2x) + Yedek Can (+1 Kalkan)',
+            price: 150, scoreMult: 2, extraLives: 1,
+            shirtColor: 0x8e44ad, pantsColor: 0xf1c40f, hairColor: 0x2c3e50, dotHex: '#8e44ad'
+        }
+    };
+
+    // Kalıcı Altın ve Açık Karakter Verileri
+    let totalBankCoins = parseInt(localStorage.getItem('corridor_bank_coins') || '0');
+    let unlockedChars = JSON.parse(localStorage.getItem('corridor_unlocked_chars') || '["faruk"]');
+    if (!unlockedChars.includes('faruk')) unlockedChars.push('faruk');
+
+    let selectedCharId = localStorage.getItem('corridor_selected_char') || 'faruk';
+    if (!CHARACTERS[selectedCharId] || !unlockedChars.includes(selectedCharId)) {
+        selectedCharId = 'faruk';
+    }
+
+    function saveProgress() {
+        localStorage.setItem('corridor_bank_coins', totalBankCoins.toString());
+        localStorage.setItem('corridor_unlocked_chars', JSON.stringify(unlockedChars));
+        localStorage.setItem('corridor_selected_char', selectedCharId);
+    }
+
+    let audioCtx = null;
+    let musicInterval = null;
+
+    function initAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playSound(type) {
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'coin') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(700, now);
+            osc.frequency.exponentialRampToValueAtTime(1400, now + 0.15);
+            gainNode.gain.setValueAtTime(0.15, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+            osc.start(now); osc.stop(now + 0.15);
+        } else if (type === 'jump') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(200, now);
+            osc.frequency.exponentialRampToValueAtTime(500, now + 0.25);
+            gainNode.gain.setValueAtTime(0.2, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+            osc.start(now); osc.stop(now + 0.25);
+        } else if (type === 'shield') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.exponentialRampToValueAtTime(150, now + 0.35);
+            gainNode.gain.setValueAtTime(0.25, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+            osc.start(now); osc.stop(now + 0.35);
+        } else if (type === 'crash') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(110, now);
+            osc.frequency.exponentialRampToValueAtTime(25, now + 0.5);
+            gainNode.gain.setValueAtTime(0.32, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+            osc.start(now); osc.stop(now + 0.5);
+        } else if (type === 'buy') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.08);
+            osc.frequency.setValueAtTime(783.99, now + 0.16);
+            gainNode.gain.setValueAtTime(0.2, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+            osc.start(now); osc.stop(now + 0.3);
+        }
+    }
+
+    let musicNotes = [261.63, 329.63, 392.00, 523.25];
+    let noteIndex = 0;
+    function startBackgroundMusic() {
+        if (musicInterval) clearInterval(musicInterval);
+        musicInterval = setInterval(() => {
+            if (gameState !== 'PLAYING' || !audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(musicNotes[noteIndex % musicNotes.length], audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.2);
+                noteIndex++;
+            } catch(e) {}
+        }, 250);
+    }
+
+    function stopBackgroundMusic() {
+        if (musicInterval) { clearInterval(musicInterval); musicInterval = null; }
+    }
+
+    // Oyun içi bildirim fonksiyonu (alert komutu yerine)
+    let notifTimer = null;
+    function showGameNotification(message, bgColor = 'rgba(44, 62, 80, 0.96)', duration = 2200) {
+        const notifEl = document.getElementById('game-notification');
+        notifEl.textContent = message;
+        notifEl.style.background = bgColor;
+        notifEl.classList.add('show');
+        if (notifTimer) clearTimeout(notifTimer);
+        notifTimer = setTimeout(() => {
+            notifEl.classList.remove('show');
+        }, duration);
+    }
+
+    let gameState = 'MENU';
+    let score = 0;
+    let runCoins = 0;
+    let currentLives = 1;
+    let invulnTimer = 0;
+    let highScore = localStorage.getItem('bright_corridor_high') ? parseInt(localStorage.getItem('bright_corridor_high')) : 0;
+    document.getElementById('high-score-hud').textContent = highScore;
+
+    let gameSpeed = 9.5;
+    let distanceTraveled = 0;
+    let roadCurve = 0;
+    let targetCurve = 0;
+    let curveTimer = 0;
+
+    let player = {
+        lane: 0, currentXOffset: 0, y: 0, z: 0,
+        isJumping: false, jumpVelocity: 0,
+        isSliding: false, slideTimer: 0
+    };
+
+    let obstacles = [];
+    let collectibleCoins = [];
+    let spawnTimer = 0;
+
+    function updateGoldBadges() {
+        document.getElementById('menu-total-gold').textContent = `Toplam Altın: ${totalBankCoins} 🪙`;
+        document.getElementById('char-menu-gold').textContent = `Toplam Altın: ${totalBankCoins} 🪙`;
+    }
+
+    function renderCharMenu() {
+        updateGoldBadges();
+        const container = document.getElementById('char-list-container');
+        container.innerHTML = '';
+        Object.values(CHARACTERS).forEach(c => {
+            const isUnlocked = unlockedChars.includes(c.id);
+            const isSelected = c.id === selectedCharId;
+            const div = document.createElement('div');
+            div.className = 'char-item' + (isSelected ? ' active' : (!isUnlocked ? ' locked' : ''));
+            div.onclick = () => handleCharacterClick(c.id);
+
+            let statusText = '';
+            if (isSelected) statusText = 'SEÇİLDİ';
+            else if (isUnlocked) statusText = 'SEÇ';
+            else statusText = `${c.price} ALTIN 🪙`;
+
+            div.innerHTML = `
+                <div class="char-info">
+                    <h3><span class="char-color-dot" style="background:${c.dotHex};"></span>${c.name}</h3>
+                    <span>${c.desc}</span>
+                </div>
+                <div class="char-status">${statusText}</div>
+            `;
+            container.appendChild(div);
+        });
+        const sel = CHARACTERS[selectedCharId];
+        document.getElementById('menu-selected-char').textContent = `Seçili Karakter: ${sel.name} — ${sel.desc}`;
+    }
+
+    function handleCharacterClick(id) {
+        initAudio();
+        const charObj = CHARACTERS[id];
+        const isUnlocked = unlockedChars.includes(id);
+
+        if (isUnlocked) {
+            selectedCharId = id;
+            saveProgress();
+            applyCharacterAppearance();
+            renderCharMenu();
+            showGameNotification(`✅ ${charObj.name} seçildi!`, 'rgba(39, 174, 96, 0.96)', 1600);
+        } else {
+            if (totalBankCoins >= charObj.price) {
+                totalBankCoins -= charObj.price;
+                unlockedChars.push(id);
+                selectedCharId = id;
+                saveProgress();
+                applyCharacterAppearance();
+                renderCharMenu();
+                playSound('buy');
+                showGameNotification(`🎉 ${charObj.name} satın alındı ve seçildi!`, 'rgba(39, 174, 96, 0.96)', 2200);
+            } else {
+                const eksik = charObj.price - totalBankCoins;
+                showGameNotification(`⚠️ Yetersiz altın! (${eksik} altın daha gerekli)`, 'rgba(192, 57, 43, 0.96)', 2200);
+            }
+        }
+    }
+
+    function openCharMenu() {
+        renderCharMenu();
+        document.getElementById('main-menu').classList.add('hidden');
+        document.getElementById('char-menu').classList.remove('hidden');
+    }
+
+    function openCharMenuFromOver() {
+        renderCharMenu();
+        document.getElementById('game-over-screen').classList.add('hidden');
+        document.getElementById('char-menu').classList.remove('hidden');
+    }
+
+    function closeCharMenu() {
+        document.getElementById('char-menu').classList.add('hidden');
+        document.getElementById('main-menu').classList.remove('hidden');
+    }
+
+    function updateLivesHUD() {
+        const hearts = currentLives > 1 ? '❤️❤️ (Yedek Can)' : '❤️';
+        document.getElementById('life-hud').textContent = hearts;
+    }
+
+    function movePlayer(action) {
+        if (gameState !== 'PLAYING') return;
+        if (action === 'left') {
+            if (player.lane > -1) player.lane--;
+        } else if (action === 'right') {
+            if (player.lane < 1) player.lane++;
+        } else if (action === 'jump') {
+            if (!player.isJumping && !player.isSliding) {
+                player.isJumping = true;
+                player.jumpVelocity = -18.5;
+                playSound('jump');
+            }
+        } else if (action === 'slide') {
+            if (!player.isJumping && !player.isSliding) {
+                player.isSliding = true;
+                player.slideTimer = 45;
+            }
+        }
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (gameState === 'PLAYING' || gameState === 'PAUSED') togglePause();
+            return;
+        }
+        if (gameState !== 'PLAYING') return;
+
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') movePlayer('left');
+        else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') movePlayer('right');
+        else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') movePlayer('jump');
+        else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') movePlayer('slide');
+    });
+
+    function startGame() {
+        initAudio();
+        const charData = CHARACTERS[selectedCharId];
+        applyCharacterAppearance();
+
+        document.getElementById('main-menu').classList.add('hidden');
+        document.getElementById('char-menu').classList.add('hidden');
+        document.getElementById('game-over-screen').classList.add('hidden');
+        document.getElementById('pause-screen').classList.add('hidden');
+        document.getElementById('pause-btn').classList.remove('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+        document.getElementById('touch-controls').classList.remove('hidden');
+
+        score = 0;
+        runCoins = 0;
+        currentLives = 1 + charData.extraLives;
+        invulnTimer = 0;
+        gameSpeed = 9.5;
+        distanceTraveled = 0;
+        obstacles = [];
+        collectibleCoins = [];
+        spawnTimer = 0;
+        roadCurve = 0;
+        targetCurve = 0;
+        curveTimer = 0;
+        player.lane = 0;
+        player.y = 0;
+        player.isJumping = false;
+        player.isSliding = false;
+
+        document.getElementById('char-hud').textContent = charData.name;
+        document.getElementById('mult-hud').textContent = charData.scoreMult > 1 ? '(2x)' : '';
+        document.getElementById('coin-hud').textContent = totalBankCoins;
+        document.getElementById('score-hud').textContent = score;
+        document.getElementById('high-score-hud').textContent = highScore;
+        updateLivesHUD();
+
+        gameState = 'PLAYING';
+        startBackgroundMusic();
+    }
+
+    function togglePause() {
+        if (gameState === 'PLAYING') {
+            gameState = 'PAUSED';
+            document.getElementById('pause-screen').classList.remove('hidden');
+        } else if (gameState === 'PAUSED') {
+            gameState = 'PLAYING';
+            document.getElementById('pause-screen').classList.add('hidden');
+        }
+    }
+
+    function returnToMenu() {
+        gameState = 'MENU';
+        stopBackgroundMusic();
+        document.getElementById('pause-screen').classList.add('hidden');
+        document.getElementById('game-over-screen').classList.add('hidden');
+        document.getElementById('char-menu').classList.add('hidden');
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('pause-btn').classList.add('hidden');
+        document.getElementById('touch-controls').classList.add('hidden');
+        renderCharMenu();
+        document.getElementById('main-menu').classList.remove('hidden');
+    }
+
+    function triggerObstacleHit(obsIndex) {
+        if (invulnTimer > 0) return;
+
+        if (currentLives > 1) {
+            currentLives--;
+            invulnTimer = 65;
+            shakeT = 18;
+            playSound('shield');
+            updateLivesHUD();
+            if (obstacles[obsIndex]) {
+                obstacles[obsIndex].z = -999;
+            }
+            showGameNotification("🛡️ YEDEK CAN KULLANILDI!", 'rgba(39, 174, 96, 0.96)', 2000);
+        } else {
+            gameOver();
+        }
+    }
+
+    function gameOver() {
+        gameState = 'GAMEOVER';
+        shakeT = 32;
+        stopBackgroundMusic();
+        playSound('crash');
+        saveProgress();
+
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('pause-btn').classList.add('hidden');
+        document.getElementById('touch-controls').classList.add('hidden');
+        document.getElementById('game-over-screen').classList.remove('hidden');
+
+        if (score > highScore) {
+            highScore = score;
+            localStorage.setItem('bright_corridor_high', highScore);
+            document.getElementById('high-score-hud').textContent = highScore;
+        }
+
+        const charData = CHARACTERS[selectedCharId];
+        document.getElementById('final-stats-text').innerHTML =
+            `Karakter: <b>${charData.name}</b><br>` +
+            `Bu Tur Toplanan Altın: <b>+${runCoins}</b> (Toplam: <b>${totalBankCoins}</b>)<br>` +
+            `Kazanılan Skor: <b>${score}</b><br>` +
+            `En Yüksek Skor: <b>${highScore}</b>`;
+    }
+
+    function spawnEntities() {
+        spawnTimer++;
+        if (spawnTimer > Math.max(35, 85 - Math.floor(score / 450))) {
+            spawnTimer = 0;
+            let lane = Math.floor(Math.random() * 3) - 1;
+            let typeRand = Math.random();
+
+            if (typeRand < 0.35) {
+                obstacles.push({ lane: lane, z: 1000, type: 'barrier', width: 95, height: 65 });
+            } else if (typeRand < 0.68) {
+                obstacles.push({ lane: lane, z: 1000, type: 'arch', width: 100, height: 220 });
+            } else {
+                for (let i = 0; i < 3; i++) {
+                    collectibleCoins.push({ lane: lane, z: 1000 + (i * 45) });
+                }
+            }
+        }
+    }
+
+    function update() {
+        if (gameState !== 'PLAYING') return;
+
+        const charData = CHARACTERS[selectedCharId];
+        if (invulnTimer > 0) invulnTimer--;
+
+        distanceTraveled += gameSpeed;
+        score = Math.floor((distanceTraveled / 10) * charData.scoreMult) + (runCoins * 15 * charData.scoreMult);
+        document.getElementById('score-hud').textContent = score;
+        document.getElementById('coin-hud').textContent = totalBankCoins;
+
+        gameSpeed = 9.5 + Math.floor(score / (500 * charData.scoreMult));
+
+        curveTimer++;
+        if (curveTimer > 180) {
+            curveTimer = 0;
+            targetCurve = (Math.random() - 0.5) * 1.5;
+        }
+        roadCurve += (targetCurve - roadCurve) * 0.03;
+
+        let targetX = player.lane * 130;
+        player.currentXOffset += (targetX - player.currentXOffset) * 0.25;
+
+        if (player.isJumping) {
+            player.y += player.jumpVelocity;
+            player.jumpVelocity += 0.85;
+            if (player.y >= 0) { player.y = 0; player.isJumping = false; }
+        }
+
+        if (player.isSliding) {
+            player.slideTimer--;
+            if (player.slideTimer <= 0) player.isSliding = false;
+        }
+
+        spawnEntities();
+
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+            let obs = obstacles[i];
+            obs.z -= gameSpeed;
+
+            if (obs.z > 20 && obs.z < 90 && obs.lane === player.lane) {
+                if (obs.type === 'barrier') {
+                    if (player.y > -45) triggerObstacleHit(i);
+                } else if (obs.type === 'arch') {
+                    if (!player.isSliding) triggerObstacleHit(i);
+                }
+            }
+            if (obs.z < 0) obstacles.splice(i, 1);
+        }
+
+        for (let i = collectibleCoins.length - 1; i >= 0; i--) {
+            let c = collectibleCoins[i];
+            c.z -= gameSpeed;
+
+            if (c.z > 20 && c.z < 90 && c.lane === player.lane) {
+                runCoins++;
+                totalBankCoins++;
+                saveProgress();
+                playSound('coin');
+                spawnCoinFx(c);
+                collectibleCoins.splice(i, 1);
+                continue;
+            }
+            if (c.z < 0) collectibleCoins.splice(i, 1);
+        }
+    }
+
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    renderer.setSize(canvasWidth, canvasHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.35;
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+    const scene = new THREE.Scene();
+    const FOG_COLOR = 0xbce1ff;
+    scene.fog = new THREE.Fog(FOG_COLOR, 600, 2200);
+    const camera = new THREE.PerspectiveCamera(62, canvasWidth / canvasHeight, 5, 6000);
+
+    window.addEventListener('resize', () => {
+        canvasWidth = window.innerWidth;
+        canvasHeight = window.innerHeight;
+        renderer.setSize(canvasWidth, canvasHeight);
+        camera.aspect = canvasWidth / canvasHeight;
+        camera.updateProjectionMatrix();
+    });
+
+    const bendU = { value: 0 };
+    function bendify(mat) {
+        mat.onBeforeCompile = (shader) => {
+            shader.uniforms.uCurve = bendU;
+            shader.vertexShader = 'uniform float uCurve;\n' + shader.vertexShader.replace('#include <project_vertex>',
+                'vec4 mvPosition = vec4( transformed, 1.0 );\n' +
+                '#ifdef USE_INSTANCING\nmvPosition = instanceMatrix * mvPosition;\n#endif\n' +
+                'mvPosition = modelViewMatrix * mvPosition;\n' +
+                'float bd = max(0.0, -mvPosition.z - 120.0);\n' +
+                'mvPosition.x += uCurve * bd * bd;\n' +
+                'mvPosition.y -= 0.00006 * bd * bd;\n' +
+                'gl_Position = projectionMatrix * mvPosition;');
+        };
+        return mat;
+    }
+    function stdMat(color, rough, metal, env, extra) {
+        const o = { color: color, roughness: rough === undefined ? 0.5 : rough, metalness: metal || 0, envMapIntensity: env === undefined ? 1.0 : env };
+        if (extra) Object.assign(o, extra);
+        return bendify(new THREE.MeshStandardMaterial(o));
+    }
+    function rnd(a, b) { return a + Math.random() * (b - a); }
+
+    const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+        uniforms: { top: { value: new THREE.Color(0x3498db) }, hor: { value: new THREE.Color(0xebf5fb) } },
+        vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform vec3 top; uniform vec3 hor; varying vec3 vDir;' +
+            'void main(){ float h = clamp(vDir.y * 1.2 + 0.2, 0.0, 1.0); vec3 col = mix(hor, top, pow(h, 0.7));' +
+            'gl_FragColor = vec4(col, 1.0); }'
+    });
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 24, 16), skyMat);
+    sky.renderOrder = -100; sky.frustumCulled = false;
+    scene.add(sky);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8d6e63, 1.0));
+    const sunLight = new THREE.DirectionalLight(0xfff5e6, 1.25);
+    sunLight.position.set(300, 800, 400);
+    scene.add(sunLight);
+
+    function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+    function finishTex(c, rx, ry) {
+        const t = new THREE.CanvasTexture(c);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(rx || 1, ry || 1);
+        t.anisotropy = maxAniso;
+        return t;
+    }
+    function drawFloorCanvas() {
+        const c = mkCanvas(512, 512), g = c.getContext('2d');
+        g.fillStyle = '#6d4c41'; g.fillRect(0, 0, 512, 512);
+        for (let sy = 0; sy < 4; sy++) for (let sx = 0; sx < 4; sx++) {
+            g.fillStyle = (sx + sy) % 2 === 0 ? '#8d6e63' : '#795548';
+            g.fillRect(sx * 128 + 3, sy * 128 + 3, 122, 122);
+        }
+        return c;
+    }
+    function drawWallCanvas() {
+        const c = mkCanvas(512, 512), g = c.getContext('2d');
+        g.fillStyle = '#5c0018'; g.fillRect(0, 0, 512, 512);
+        for (let r = 0; r < 8; r++) {
+            const off = (r % 2) * 64;
+            for (let b = -1; b < 5; b++) {
+                const x = b * 128 + off, y = r * 64;
+                g.fillStyle = (r + b) % 2 === 0 ? '#800020' : '#941233';
+                g.fillRect(x + 3, y + 3, 122, 58);
+            }
+        }
+        return c;
+    }
+    function drawLinesCanvas() {
+        const c = mkCanvas(512, 512), g = c.getContext('2d');
+        [180.4, 331.6].forEach(x => {
+            for (let y = 6; y < 512; y += 64) {
+                g.fillStyle = '#f5deb3'; g.fillRect(x - 4, y, 8, 36);
+            }
+        });
+        return c;
+    }
+
+    const floorCv = drawFloorCanvas(), wallCv = drawWallCanvas();
+    const floorTex = finishTex(floorCv, 2, 2);
+    const ledgeTex = finishTex(floorCv, 1, 0.6);
+    const wallTex = finishTex(wallCv, 2, 1.5);
+    const stoneTex = finishTex(wallCv, 0.5, 0.5);
+    const linesTex = new THREE.CanvasTexture(drawLinesCanvas()); linesTex.anisotropy = maxAniso;
+
+    const floorMat = stdMat(0xffffff, 0.45, 0, 0.8, { map: floorTex });
+    const ledgeMat = stdMat(0xd7ccc8, 0.5, 0, 0.8, { map: ledgeTex });
+    const wallMat = stdMat(0xffffff, 0.45, 0, 0.8, { map: wallTex });
+    const stoneMat = stdMat(0xffcdd2, 0.45, 0, 0.8, { map: stoneTex });
+    const goldMat = stdMat(0xf1c40f, 0.2, 0.8, 1.5);
+    const lineMat = bendify(new THREE.MeshBasicMaterial({ map: linesTex, transparent: true, depthWrite: false }));
+
+    let rzHG = null;
+    function rzGetHumanGeos() {
+        if (rzHG) return rzHG;
+        const S = (r, w, h) => new THREE.SphereGeometry(r, w || 10, h || 8);
+        const C = (rt, rb, h, seg) => new THREE.CylinderGeometry(rt, rb, h, seg || 12);
+        const P = (geo, x, y, z, sx, sy, sz, rx, ry, rz2) => {
+            const m = new THREE.Matrix4();
+            m.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz2 || 0)), new THREE.Vector3(sx, sy, sz));
+            const g = geo.clone(); g.applyMatrix4(m); return g;
+        };
+        const rzMerge = (list) => {
+            const parts = list.map(g => g.index ? g.toNonIndexed() : g);
+            let total = 0; parts.forEach(g => { total += g.attributes.position.count; });
+            const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3);
+            let o = 0;
+            parts.forEach(g => {
+                pos.set(g.attributes.position.array, o * 3);
+                nor.set(g.attributes.normal.array, o * 3);
+                o += g.attributes.position.count;
+            });
+            const out = new THREE.BufferGeometry();
+            out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+            return out;
+        };
+        const hg = {};
+        hg.skinBody = rzMerge([
+            P(C(1.8, 2.0, 5.5), 0, 48.4, 0, 1, 1, 1),
+            P(S(5.3, 14, 12), 0, 53.6, 0, 0.86, 1.06, 0.95),
+            P(S(3.6, 12, 10), 0, 50.8, 0.9, 0.95, 0.8, 0.9)
+        ]);
+        hg.shirtBody = rzMerge([
+            P(C(6.0, 6.6, 9, 16), 0, 26.5, 0, 1.15, 1, 0.78),
+            P(C(7.7, 6.2, 16, 16), 0, 38, 0, 1.2, 1, 0.7)
+        ]);
+        hg.pantsBody = rzMerge([P(C(6.4, 6.9, 7, 16), 0, 23, 0, 1.15, 1, 0.78)]);
+        hg.hair = rzMerge([P(new THREE.SphereGeometry(5.55, 14, 10), 0, 54.2, -0.4, 0.9, 1.0, 1.0)]);
+        hg.features = rzMerge([
+            P(S(0.45, 8, 6), -1.9, 53.8, 4.95, 1, 1, 0.5),
+            P(S(0.45, 8, 6), 1.9, 53.8, 4.95, 1, 1, 0.5)
+        ]);
+        hg.sleeve = rzMerge([P(C(2.7, 2.4, 7.5, 10), 0, -3.6, 0, 1, 1, 1)]);
+        hg.upperSkin = rzMerge([P(C(2.25, 2.05, 4.2, 10), 0, -9.2, 0, 1, 1, 1)]);
+        hg.foreArm = rzMerge([P(C(2.0, 1.5, 9, 10), 0, -4.5, 0, 1, 1, 1)]);
+        hg.thigh = rzMerge([P(C(3.4, 2.6, 10.4, 12), 0, -5.2, 0, 1, 1, 1.05)]);
+        hg.calf = rzMerge([P(C(2.6, 1.8, 9.2, 12), 0, -4.6, 0, 1, 1, 1.05)]);
+        hg.shoe = rzMerge([P(new THREE.BoxGeometry(4.2, 3.0, 8.6), 0, -8.0, 1.6, 1, 1, 1)]);
+        rzHG = hg;
+        return hg;
+    }
+
+    const playerMats = {
+        skin: stdMat(0xffdbac, 0.5, 0, 1.0),
+        shirt: stdMat(0x2980b9, 0.4),
+        pants: stdMat(0xecf0f1, 0.4),
+        hair: stdMat(0xf39c12, 0.4),
+        boot: stdMat(0x2c3e50, 0.4)
+    };
+
+    function applyCharacterAppearance() {
+        const c = CHARACTERS[selectedCharId];
+        playerMats.shirt.color.setHex(c.shirtColor);
+        playerMats.pants.color.setHex(c.pantsColor);
+        playerMats.hair.color.setHex(c.hairColor);
+    }
+
+    function buildExplorer() {
+        const G = rzGetHumanGeos();
+        const root = new THREE.Group(), model = new THREE.Group(), body = new THREE.Group();
+        root.add(model); model.add(body);
+        model.scale.setScalar(2);
+        root.rotation.y = Math.PI;
+        const add = (geo, mat, parent) => { const m = new THREE.Mesh(geo, mat); parent.add(m); return m; };
+        add(G.skinBody, playerMats.skin, body);
+        add(G.shirtBody, playerMats.shirt, body);
+        add(G.pantsBody, playerMats.pants, body);
+        add(G.hair, playerMats.hair, body);
+        add(G.features, playerMats.skin, body);
+        
+        const mkArm = x => {
+            const arm = new THREE.Group(); arm.position.set(x, 44, 0);
+            add(G.sleeve, playerMats.shirt, arm); add(G.upperSkin, playerMats.skin, arm);
+            const elbow = new THREE.Group(); elbow.position.set(0, -11, 0);
+            add(G.foreArm, playerMats.skin, elbow); arm.add(elbow); body.add(arm);
+            return { arm: arm, elbow: elbow };
+        };
+        const mkLeg = x => {
+            const leg = new THREE.Group(); leg.position.set(x, 20, 0);
+            add(G.thigh, playerMats.pants, leg);
+            const knee = new THREE.Group(); knee.position.set(0, -10.4, 0);
+            add(G.calf, playerMats.pants, knee); add(G.shoe, playerMats.boot, knee); leg.add(knee); body.add(leg);
+            return { leg: leg, knee: knee };
+        };
+        const aL = mkArm(-9.8), aR = mkArm(9.8), lL = mkLeg(-4.2), lR = mkLeg(4.2);
+        return { root: root, body: body, armL: aL.arm, armR: aR.arm, elbowL: aL.elbow, elbowR: aR.elbow, legL: lL.leg, legR: lR.leg, kneeL: lL.knee, kneeR: lR.knee };
+    }
+    const ex = buildExplorer();
+    applyCharacterAppearance();
+    scene.add(ex.root);
+
+    const blobCv = mkCanvas(128, 128), bg = blobCv.getContext('2d');
+    const bgr = bg.createRadialGradient(64, 64, 4, 64, 64, 64);
+    bgr.addColorStop(0, 'rgba(0,0,0,0.35)'); bgr.addColorStop(1, 'rgba(0,0,0,0)');
+    bg.fillStyle = bgr; bg.fillRect(0, 0, 128, 128);
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(90, 70), bendify(new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(blobCv), transparent: true, depthWrite: false })));
+    blob.rotation.x = -Math.PI / 2; blob.position.y = 1;
+    scene.add(blob);
+
+    const CH_LEN = 400, CH_COUNT = 6;
+    const floorGeo = new THREE.PlaneGeometry(440, CH_LEN);
+    const ledgeGeo = new THREE.BoxGeometry(110, 14, CH_LEN);
+    const wallGeo = new THREE.BoxGeometry(40, 300, CH_LEN);
+    const corniceGeo = new THREE.BoxGeometry(70, 18, CH_LEN);
+    const chunks = [];
+    function buildChunk() {
+        const g = new THREE.Group();
+        const floor = new THREE.Mesh(floorGeo, floorMat); floor.rotation.x = -Math.PI / 2; g.add(floor);
+        const lines = new THREE.Mesh(floorGeo, lineMat); lines.rotation.x = -Math.PI / 2; lines.position.y = 0.6; g.add(lines);
+        [-1, 1].forEach(s => {
+            const ledge = new THREE.Mesh(ledgeGeo, ledgeMat); ledge.position.set(s * 275, 7, 0); g.add(ledge);
+            const wall = new THREE.Mesh(wallGeo, wallMat); wall.position.set(s * 350, 150, 0); g.add(wall);
+            const cor = new THREE.Mesh(corniceGeo, stoneMat); cor.position.set(s * 335, 308, 0); g.add(cor);
+        });
+        return g;
+    }
+    for (let i = 0; i < CH_COUNT; i++) {
+        const c = buildChunk();
+        c.position.z = 200 - i * CH_LEN;
+        scene.add(c);
+        chunks.push(c);
+    }
+
+    const barrierGeo = new THREE.BoxGeometry(95, 65, 50);
+    const barrierCapGeo = new THREE.BoxGeometry(105, 10, 60);
+    const barrierSide = stdMat(0x27ae60, 0.4);
+    const barrierFront = stdMat(0x2ecc71, 0.4);
+    const barrierMats = [barrierSide, barrierSide, barrierSide, barrierSide, barrierFront, barrierFront];
+    
+    const lintelGeo = new THREE.BoxGeometry(140, 145, 56);
+    const archPillarGeo = new THREE.BoxGeometry(22, 220, 44);
+    const trimGeo = new THREE.BoxGeometry(144, 6, 60);
+    const archStone = stdMat(0xecf0f1, 0.4);
+    
+    const coinGeo = new THREE.CylinderGeometry(14, 14, 4, 28), coinCenterGeo = new THREE.CylinderGeometry(9, 9, 5.4, 24);
+    const coinMat = stdMat(0xf1c40f, 0.2, 0.8, 1.5, { emissive: 0xd4ac0d });
+    const coinCenterMat = stdMat(0xf39c12, 0.2, 0.8, 1.5, { emissive: 0xd68910 });
+
+    function makeObstacle(o) {
+        const grp = new THREE.Group();
+        if (o.type === 'barrier') {
+            const b = new THREE.Mesh(barrierGeo, barrierMats); b.position.y = 32.5; grp.add(b);
+            const cap = new THREE.Mesh(barrierCapGeo, goldMat); cap.position.y = 70; grp.add(cap);
+        } else {
+            const lin = new THREE.Mesh(lintelGeo, archStone); lin.position.y = 147.5; grp.add(lin);
+            const trim = new THREE.Mesh(trimGeo, goldMat); trim.position.y = 222; grp.add(trim);
+            const lowerTrim = new THREE.Mesh(trimGeo, goldMat); lowerTrim.position.y = 75; grp.add(lowerTrim);
+            [-50, 50].forEach(x => {
+                const p = new THREE.Mesh(archPillarGeo, archStone);
+                p.position.set(x, 110, 0);
+                grp.add(p);
+            });
+        }
+        return grp;
+    }
+    function makeCoin() {
+        const grp = new THREE.Group();
+        const a = new THREE.Mesh(coinGeo, coinMat); a.rotation.x = Math.PI / 2;
+        const b = new THREE.Mesh(coinCenterGeo, coinCenterMat); b.rotation.x = Math.PI / 2;
+        grp.add(a, b);
+        return grp;
+    }
+    const obsVis = [], coinVis = [];
+    function syncVisuals(mv, t) {
+        obstacles.forEach(o => {
+            if (!o._v) { o._v = { obj: makeObstacle(o), ref: o, z: 0 }; scene.add(o._v.obj); obsVis.push(o._v); }
+        });
+        for (let i = obsVis.length - 1; i >= 0; i--) {
+            const v = obsVis[i];
+            if (obstacles.indexOf(v.ref) !== -1) v.z = -(v.ref.z - 55);
+            else if (v.ref.z >= 0) { scene.remove(v.obj); obsVis.splice(i, 1); continue; }
+            else v.z += mv;
+            if (v.z > 320) { scene.remove(v.obj); obsVis.splice(i, 1); continue; }
+            v.obj.position.set(v.ref.lane * 130, 0, v.z);
+        }
+        collectibleCoins.forEach(c => {
+            if (!c._v) { c._v = { obj: makeCoin(), ref: c, z: 0, ph: Math.random() * 6 }; scene.add(c._v.obj); coinVis.push(c._v); }
+        });
+        for (let i = coinVis.length - 1; i >= 0; i--) {
+            const v = coinVis[i];
+            if (collectibleCoins.indexOf(v.ref) !== -1) v.z = -(v.ref.z - 55);
+            else if (v.ref.z >= 0 || v.ref._taken) { scene.remove(v.obj); coinVis.splice(i, 1); continue; }
+            else v.z += mv;
+            if (v.z > 320) { scene.remove(v.obj); coinVis.splice(i, 1); continue; }
+            v.obj.position.set(v.ref.lane * 130, 40 + Math.sin(t * 4 + v.ph) * 3, v.z);
+            v.obj.rotation.y = t * 3 + v.ph;
+        }
+    }
+
+    const fxList = [];
+    const fxGeo = new THREE.SphereGeometry(2.4, 6, 5);
+    function spawnCoinFx(c) {
+        c._taken = true;
+        const x = c.lane * 130;
+        for (let i = 0; i < 9; i++) {
+            const m = new THREE.Mesh(fxGeo, bendify(new THREE.MeshBasicMaterial({ color: 0xf1c40f, transparent: true })));
+            m.position.set(x, 40, 0);
+            scene.add(m);
+            const a = Math.random() * Math.PI * 2, s = rnd(1.5, 4);
+            fxList.push({ m: m, vx: Math.cos(a) * s, vy: rnd(2, 5), vz: Math.sin(a) * s, life: 28, max: 28 });
+        }
+    }
+    function updateFx(mv) {
+        for (let i = fxList.length - 1; i >= 0; i--) {
+            const p = fxList[i];
+            p.life--;
+            p.m.position.x += p.vx; p.m.position.y += p.vy; p.m.position.z += p.vz + mv;
+            p.vy -= 0.25;
+            p.m.material.opacity = Math.max(0, p.life / p.max);
+            if (p.life <= 0) { scene.remove(p.m); p.m.material.dispose(); fxList.splice(i, 1); }
+        }
+    }
+
+    let runPhase = 0, slideAmt = 0, airAmt = 0, shakeT = 0, camX = 0;
+    function animateExplorer(t) {
+        const moving = gameState === 'PLAYING' || gameState === 'PAUSED';
+        if (gameState === 'PLAYING') runPhase += gameSpeed * 0.035;
+        const sw = Math.sin(runPhase) * 0.9;
+        slideAmt += ((player.isSliding ? 1 : 0) - slideAmt) * 0.25;
+        airAmt += ((player.isJumping ? 1 : 0) - airAmt) * 0.3;
+        const run = moving ? (1 - airAmt) * (1 - slideAmt) : 0;
+        const idle = moving ? 0 : 1;
+
+        ex.root.visible = invulnTimer > 0 ? (Math.floor(invulnTimer / 4) % 2 === 0) : true;
+
+        ex.legL.rotation.x = run * -sw + airAmt * -0.75 + slideAmt * -0.15;
+        ex.legR.rotation.x = run * sw + airAmt * 0.2 + slideAmt * -0.15;
+        ex.kneeL.rotation.x = run * Math.max(0, Math.cos(runPhase)) * 1.3 + airAmt * 1.3 + slideAmt * 0.1;
+        ex.kneeR.rotation.x = run * Math.max(0, -Math.cos(runPhase)) * 1.3 + airAmt * 0.4 + slideAmt * 0.1;
+        ex.armL.rotation.x = run * sw + airAmt * -1.6 + slideAmt * -2.4;
+        ex.armR.rotation.x = run * -sw + airAmt * -0.9 + slideAmt * -2.4;
+        ex.elbowL.rotation.x = -0.9 * run - 0.4 * airAmt - 0.12 * idle;
+        ex.elbowR.rotation.x = -0.9 * run - 0.4 * airAmt - 0.12 * idle;
+        ex.body.rotation.x = run * 0.18 - slideAmt * 1.2 + airAmt * 0.12;
+        ex.body.rotation.y = run * sw * 0.12;
+        ex.body.position.y = run * Math.abs(Math.sin(runPhase)) * 3 + slideAmt * 4;
+        ex.root.position.set(player.currentXOffset, -player.y, 0);
+        const sh = Math.max(0.25, 1 - (-player.y) / 260);
+        blob.position.x = player.currentXOffset;
+        blob.scale.set(sh, sh, 1);
+    }
+
+    function draw() {
+        const t = performance.now() / 1000;
+        const mv = gameState === 'PLAYING' ? gameSpeed : (gameState === 'MENU' ? 3 : 0);
+        bendU.value = roadCurve * 0.00036;
+        chunks.forEach(c => {
+            c.position.z += mv;
+            if (c.position.z > 600) c.position.z -= CH_LEN * CH_COUNT;
+        });
+        syncVisuals(mv, t);
+        updateFx(mv);
+        animateExplorer(t);
+
+        camX += (player.currentXOffset * 0.55 - camX) * 0.1;
+        let shx = 0, shy = 0;
+        if (shakeT > 0) { shakeT--; shx = (Math.random() - 0.5) * shakeT * 0.8; shy = (Math.random() - 0.5) * shakeT * 0.8; }
+        const idleSway = gameState === 'MENU' ? Math.sin(t * 0.4) * 40 : 0;
+        camera.position.set(camX + shx + idleSway, 185 - slideAmt * 40 + shy, 255);
+        camera.lookAt(player.currentXOffset * 0.35, 62, -430);
+        camera.rotateZ(-(player.lane * 130 - player.currentXOffset) * 0.0009);
+        sky.position.copy(camera.position);
+
+        renderer.render(scene, camera);
+    }
+
+    function gameLoop() {
+        update();
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+
+    renderCharMenu();
+    requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>

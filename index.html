@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <link rel="canonical" href="https://www.crvgames.com">
+    <link rel="icon" href="favicon0.png" type="image/png">
+    <meta name="google-site-verification" content="hi5wOkj9WHQv-THEPfWgc4UjXl30vOXj8YEBA7pAyOs" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRVGAMES</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0b1118 url('d.jpeg') no-repeat center center fixed;
+            background-size: cover;
+            color: #fff;
+            margin: 0;
+            padding: 0 20px 40px;
+            text-align: center;
+        }
+
+        /* ÜST BUTONLAR */
+        .topbar {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 16px 0;
+        }
+
+        .top-btn {
+            background: rgba(20, 20, 20, 0.85);
+            color: #fff;
+            border: 2px solid #333;
+            padding: 12px 22px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: all 0.25s ease;
+        }
+
+        .top-btn:hover {
+            background: #00e5ff;
+            color: #121212;
+            border-color: #00e5ff;
+            transform: scale(1.05);
+        }
+
+        h1 {
+            color: #00e5ff;
+            margin: 10px 0 8px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+        }
+
+        .sub {
+            margin: 0 0 30px;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+        }
+
+        /* OYUN KARTLARI */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 22px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            display: flex;
+            flex-direction: column;
+            aspect-ratio: 1 / 1;
+            background: rgba(20, 20, 20, 0.88);
+            border: 2px solid #333;
+            border-radius: 22px;
+            overflow: hidden;
+            transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-4px) scale(1.03);
+            border-color: #00e5ff;
+            box-shadow: 0 8px 24px rgba(0, 229, 255, 0.25);
+        }
+
+        /* Üst kısım: GIF alanı */
+        .card .media {
+            flex: 1;
+            min-height: 0;
+            background: #000;
+        }
+
+        .card .media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .card .title {
+            padding: 8px 10px 0;
+            font-weight: bold;
+            font-size: 0.95rem;
+        }
+
+        /* Alt kısım: Oyna butonu */
+        .play {
+            display: block;
+            margin: 8px 12px 12px;
+            padding: 10px;
+            background: #00e5ff;
+            color: #121212;
+            font-weight: bold;
+            text-decoration: none;
+            border-radius: 12px;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        .play:hover {
+            background: #fff;
+            transform: scale(1.04);
+        }
+
+        .play:focus-visible, .top-btn:focus-visible {
+            outline: 3px solid #fff;
+            outline-offset: 2px;
+        }
+
+        @media (max-width: 480px) {
+            .grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+            .card .title { font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Ekranın en üstü: adresleri kendin yazacaksın -->
+    <div class="topbar">
+        <a href="https://forms.gle/46oVr6dW8WsrcS7LA" class="top-btn">BİZİ DEĞERLENDİRİN ⭐</a>
+        <a href="https://www.termsfeed.com/live/ebac160f-f67f-4bc0-bda8-4b57635a9371" class="top-btn">GİZLİLİK POLİTİKASI 📕</a>
+    </div>
+
+    <h1>CRV GAMES Ana Sayfa</h1>
+    <p class="sub">Bizi tercih ettiğiniz için teşekkür eder ve bilgisayardan girmenizi öneririz.</p>
+
+    <!--
+      HER KART:
+      - img src  -> a.png gibi oyunun GIF dosyası
+      - title    -> oyunun adı
+      - href     -> https://crvgames.vercel.app/cg.html gibi oyunun adresi
+      Toplam 24 kart var.
+    -->
+    <div class="grid">
+
+        <div class="card">
+            <div class="media"><img src="1.png" alt="CG(toplu oyunlar)🎈🎮🕹"></div>
+            <div class="title">CG(toplu oyunlar)🎈🎮🕹</div>
+            <a href="https://crvgames.github.io/cg" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="2.png" alt="CFO⚽"></div>
+            <div class="title">CFO⚽</div>
+            <a href="https://crvgames.vercel.app/CFO/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="3.png" alt="simulator🚗"></div>
+            <div class="title">simulator🚗</div>
+            <a href="https://crvgames.github.io/simulator" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="4.png" alt="Simulator dosya indirme📕"></div>
+            <div class="title">simulator dosya indirme📕</div>
+            <a href="https://crvgames.github.io/indirme/" class="play">Aç</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="5.png" alt="Hyundai Clicker🚗"></div>
+            <div class="title">Hyundai Clicker🚗</div>
+            <a href="https://crvgames.github.io/clicker/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="6.png" alt="Flappy Bird🐥"></div>
+            <div class="title">Flappy Bird🐥</div>
+            <a href="https://crvgames.github.io/bird/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="7.png" alt="Silah Düellosu⚔🛡"></div>
+            <div class="title">silah Düellosu⚔🛡</div>
+            <a href="https://crvgames.github.io/silah/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="8.png" alt="Dinozor Oyunu🦖"></div>
+            <div class="title">Dinozor Oyunu🦖</div>
+            <a href="https://crvgames.github.io/dino/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="9.png" alt="Uzay Savaşı💣🔭🗡"></div>
+            <div class="title">Uzay Savaşı💣🔭🗡</div>
+            <a href="https://crvgames.github.io/uzay/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="10.png" alt="Cephde Tek Başına V1.0🗡"></div>
+            <div class="title">Cephede Tek Başına V1.0🗡</div>
+            <a href="https://crvgames.github.io/cephe/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="11.png" alt="Cephede Tek Başına V1.1🗡"></div>
+            <div class="title">Cephede Tek Başına V1.1🗡</div>
+            <a href="https://crvgames.github.io/cephe2" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="12.png" alt="Cephde Tek Başına V1.2🗡"></div>
+            <div class="title">Cephede Tek Başına V1.2🗡</div>
+            <a href="https://crvgames.github.io/cephe3/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="13.png" alt="Cephede Tek Başına V1.3🗡"></div>
+            <div class="title">Cephede Tek Başına V1.3🗡</div>
+            <a href="https://crvgames.github.io/cephe4/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="14.png" alt="Tren Kaçıcıları🚊🚈🚊"></div>
+            <div class="title">Tren kaçıcıları🚊🚈🚊</div>
+            <a href="https://crvgames.github.io/tren/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="15.png" alt="Zaman Bükücü⏱⏲"></div>
+            <div class="title">Zaman Bükücü⏱⏲</div>
+            <a href="https://crvgames.github.io/zaman/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="16.png" alt="English Learn📕"></div>
+            <div class="title">English Learn📕</div>
+            <a href="https://crvgames.github.io/englishlearn/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="17.png" alt="Crv Blocks🎲"></div>
+            <div class="title">Crv Blocks🎲</div>
+            <a href="https://crvgames.github.io/blocks" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="18.png" alt="Koridor Kaçışı🏃‍"></div>
+            <div class="title">Koridor Kaçışı🏃‍</div>
+            <a href="https://crvgames.github.io/korku/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="19.png" alt="❓💯Tahmin Senin💯❓"></div>
+            <div class="title">❓💯Tahmin Senin💯❓</div>
+            <a href="https://crvgames.github.io/tahmin/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="20.png" alt="CRV CRAFT🟩🌲"></div>
+            <div class="title">CRV CRAFT🟩🌲</div>
+            <a href="https://crv-craft.vercel.app" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="21.png" alt="Karanlık Koridor"></div>
+            <div class="title">Karanlık Koridor</div>
+            <a href="https://crvgames.github.io/korku/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="22.png" alt="Kırmızı Top🔴"></div>
+            <div class="title">Kırmızı Top🔴</div>
+            <a href="https://crvgames.github.io/top" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="23.png" alt="Engebeli Yol Sürüşü🚗"></div>
+            <div class="title">Engebeli Yol Sürüşü🚗</div>
+            <a href="https://crvgames.github.io/yol/" class="play">Oyna</a>
+        </div>
+
+        <div class="card">
+            <div class="media"><img src="24.png" alt="Oyun Rehberi📕"></div>
+            <div class="title">Oyun Rehberi📕</div>
+            <a href="https://crvgames.github.io/oyunrehberi/" class="play">Aç</a>
+        </div>
+
+    </div>
+
+</body>
+</html>

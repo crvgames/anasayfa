@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<link rel="icon" href="favicon0.png" type="image/png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CRV GAMES - Engebeli Yol Sürüşü</title>
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;font-family:sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+  #wrap{position:fixed;inset:0;width:100vw;height:100vh}
+  canvas{display:block;width:100%;height:100%;background:#111}
+  #fs,#snd{position:fixed;top:10px;z-index:5;background:#AA0000;color:#fff;border:0;padding:8px 12px;font-weight:bold;cursor:pointer;border-radius:4px}
+  #fs{right:10px}
+  #snd{right:122px}
+  .tb{position:fixed;bottom:18px;z-index:5;width:78px;height:78px;border-radius:50%;background:rgba(170,0,0,.65);border:2px solid #fff;color:#fff;font-size:22px;font-weight:bold;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+  .tb:active{background:rgba(220,0,0,.9);transform:scale(.95)}
+</style>
+</head>
+<body>
+<button id="snd">🔊 Ses Açık</button>
+<button id="fs">⛶ Tam Ekran</button>
+<div id="wrap"><canvas id="c"></canvas></div>
+<div class="tb" id="bl1" style="left:16px;font-size:30px">↺</div>
+<div class="tb" id="bl2" style="left:108px;font-size:30px">↻</div>
+<div class="tb" id="bb" style="right:108px">FREN</div>
+<div class="tb" id="bgb" style="right:16px">GAZ</div>
+
+<!-- FİZİK (saf mantık) -->
+<script id="physics">
+"use strict";
+var PHYS=(function(){
+  var G=1500,WR=14,WX=32,WY=16,INERTIA=800;
+  var LENGTHS=[];
+  for(var i=0;i<30;i++){LENGTHS.push(3500+i*450);}
+
+  function hash(n){var x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);}
+
+  function terrain(x,lvl){
+    var k=0.6+Math.min(1.15,0.038*lvl);
+    var a=Math.min(1,Math.max(0,(x-450)/1400))*k;
+    var y=440;
+    y-=a*(40*Math.sin(x/190)+22*Math.sin(x/90+1.3)+30*Math.sin(x/360+0.7));
+    var seg=Math.floor((x-900)/650);
+    if(x>900){
+      var cx=900+seg*650+325+hash(seg+lvl*17)*120;
+      var h=(24+hash(seg*3+lvl)*30)*k*1.35;
+      var d=(x-cx)/(70+hash(seg*5)*40);
+      y-=h*Math.exp(-d*d);
+    }
+    var L=LENGTHS[lvl];
+    if(x>L-200){var f=Math.min(1,(x-(L-200))/150);y=y*(1-f)+440*f;}
+    return y;
+  }
+  function slope(x,lvl){return (terrain(x+1,lvl)-terrain(x-1,lvl))/2;}
+
+  function newCar(lvl){
+    return {x:120,y:terrain(120,lvl)-WY-WR-3,vx:0,vy:0,a:0,av:0,crashed:false,airT:0,flips:0,ground:0};
+  }
+  function wheelPos(c,sx){
+    var ca=Math.cos(c.a),sa=Math.sin(c.a);
+    var lx=sx*WX,ly=WY;
+    return {rx:lx*ca-ly*sa,ry:lx*sa+ly*ca};
+  }
+  var ROOF=[[-38,-15],[38,-15],[0,-27],[-20,-27],[20,-27],[-44,0],[44,0]];
+
+  function step(c,dt,inp,lvl){
+    if(c.crashed)return;
+    var sub=4,h=dt/sub;
+    c.ground=0;
+    for(var s=0;s<sub;s++){
+      c.vy+=G*h;
+      c.x+=c.vx*h;c.y+=c.vy*h;c.a+=c.av*h;
+      var grounded=0;
+      for(var w=-1;w<=1;w+=2){
+        var p=wheelPos(c,w);
+        var wx=c.x+p.rx,wy=c.y+p.ry;
+        var ty=terrain(wx,lvl);
+        var d=(wy+WR)-ty;
+        if(d>0){
+          grounded++;
+          var sl=slope(wx,lvl),len=Math.sqrt(1+sl*sl);
+          var nx=sl/len,ny=-1/len,tx=1/len,ty2=sl/len;
+          var depth=d/len;
+          c.x+=nx*depth*0.6;c.y+=ny*depth*0.6;
+          var rx=p.rx,ry=p.ry;
+          var vpx=c.vx-c.av*ry,vpy=c.vy+c.av*rx;
+          var vn=vpx*nx+vpy*ny;
+          if(vn<0){
+            var rn=rx*ny-ry*nx;
+            var j=-(1+0.05)*vn/(1+rn*rn/INERTIA);
+            c.vx+=j*nx;c.vy+=j*ny;
+            c.av+=rn*j/INERTIA;
+          }
+          var vt=c.vx*tx+c.vy*ty2;
+          var F=0;
+          if(inp.gas){F=1300;if(vt>620)F=0;}
+          if(inp.brake){
+            if(vt>20){c.vx-=tx*Math.min(vt,1800*h);c.vy-=ty2*Math.min(vt,1800*h);}
+            else if(vt>-260){F=-900;}
+          }
+          if(F){c.vx+=tx*F*h;c.vy+=ty2*F*h;}
+          if(!inp.gas&&!inp.brake){c.vx-=tx*vt*0.4*h;c.vy-=ty2*vt*0.4*h;}
+        }
+      }
+      c.ground=grounded;
+      var lean=(inp.rotR?1:0)-(inp.rotL?1:0);
+      if(lean){c.av+=lean*(grounded?5:9)*h;}
+      c.av*=Math.pow(grounded?0.45:0.8,h);
+      if(c.av>6)c.av=6;if(c.av<-6)c.av=-6;
+      var ca=Math.cos(c.a),sa=Math.sin(c.a);
+      for(var i=0;i<ROOF.length;i++){
+        var lx=ROOF[i][0],ly=ROOF[i][1];
+        var px=c.x+lx*ca-ly*sa,py=c.y+lx*sa+ly*ca;
+        if(py>terrain(px,lvl)-1){c.crashed=true;return;}
+      }
+    }
+    if(c.ground===0)c.airT+=dt;else c.airT=0;
+  }
+  return {terrain:terrain,slope:slope,newCar:newCar,step:step,wheelPos:wheelPos,WR:WR,WX:WX,WY:WY,LENGTHS:LENGTHS,hash:hash};
+})();
+if(typeof module!=="undefined")module.exports=PHYS;
+</script>
+
+<!-- SES SİSTEMİ (Web Audio API - Aksiyon Müziği + Efektler) -->
+<script id="audio">
+"use strict";
+var SND=(function(){
+  var ctx=null,muted=false,musicTimer=null,stepIdx=0,playingMusic=false;
+  // Aksiyonlu bas ve arpej notaları (Hz) - D minör / agresif çöl temposu
+  var BASS=[73.42,73.42,87.31,73.42, 98.00,98.00,110.00,87.31, 73.42,73.42,65.41,73.42, 87.31,98.00,110.00,130.81];
+  var LEAD=[293.66,0,349.23,293.66, 392.00,0,440.00,349.23, 293.66,0,261.63,293.66, 349.23,392.00,440.00,523.25];
+
+  function ensure(){
+    if(!ctx){
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(AC)ctx=new AC();
+    }
+    if(ctx&&ctx.state==="suspended")ctx.resume().catch(function(){});
+  }
+  function setMuted(m){
+    muted=!!m;
+    if(muted)stopMusic();
+  }
+  function isMuted(){return muted;}
+
+  function tone(freq,dur,type,vol,slideTo,delay){
+    if(muted)return;
+    ensure();
+    if(!ctx||!freq)return;
+    var now=ctx.currentTime+(delay||0);
+    var osc=ctx.createOscillator();
+    var gain=ctx.createGain();
+    osc.type=type||"sawtooth";
+    osc.frequency.setValueAtTime(freq,now);
+    if(slideTo)osc.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),now+dur);
+    gain.gain.setValueAtTime(0.0001,now);
+    gain.gain.linearRampToValueAtTime(vol||0.08,now+0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001,now+dur);
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.start(now);osc.stop(now+dur+0.02);
+  }
+
+  function kick(vol,delay){
+    if(muted)return;
+    ensure();
+    if(!ctx)return;
+    var now=ctx.currentTime+(delay||0);
+    var osc=ctx.createOscillator();
+    var gain=ctx.createGain();
+    osc.type="sine";
+    osc.frequency.setValueAtTime(140,now);
+    osc.frequency.exponentialRampToValueAtTime(36,now+0.11);
+    gain.gain.setValueAtTime(vol||0.16,now);
+    gain.gain.exponentialRampToValueAtTime(0.001,now+0.12);
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.start(now);osc.stop(now+0.13);
+  }
+
+  function snare(vol,delay){
+    if(muted)return;
+    ensure();
+    if(!ctx)return;
+    var now=ctx.currentTime+(delay||0);
+    var len=Math.floor(ctx.sampleRate*0.07);
+    var buf=ctx.createBuffer(1,len,ctx.sampleRate);
+    var data=buf.getChannelData(0);
+    for(var i=0;i<len;i++)data[i]=Math.random()*2-1;
+    var src=ctx.createBufferSource();
+    src.buffer=buf;
+    var filter=ctx.createBiquadFilter();
+    filter.type="highpass";filter.frequency.value=1100;
+    var gain=ctx.createGain();
+    gain.gain.setValueAtTime(vol||0.06,now);
+    gain.gain.exponentialRampToValueAtTime(0.001,now+0.07);
+    src.connect(filter);filter.connect(gain);gain.connect(ctx.destination);
+    src.start(now);src.stop(now+0.08);
+  }
+
+  function startMusic(){
+    if(muted||playingMusic)return;
+    ensure();
+    playingMusic=true;
+    stepIdx=0;
+    function tick(){
+      if(muted||!playingMusic)return;
+      var i=stepIdx%BASS.length;
+      kick(i%2===0?0.15:0.08,0);
+      if(i%4===2)snare(0.055,0);
+      tone(BASS[i],0.13,"sawtooth",0.055,BASS[i]*0.96,0);
+      if(LEAD[i])tone(LEAD[i],0.11,"square",0.032,0,0);
+      stepIdx++;
+      musicTimer=setTimeout(tick,145);
+    }
+    tick();
+  }
+
+  function stopMusic(){
+    playingMusic=false;
+    if(musicTimer){clearTimeout(musicTimer);musicTimer=null;}
+  }
+
+  function coin(){
+    tone(987.77,0.08,"sine",0.11,0,0);
+    tone(1318.51,0.14,"sine",0.11,0,0.06);
+  }
+  function crash(){
+    stopMusic();
+    snare(0.22,0);
+    tone(160,0.35,"sawtooth",0.16,32,0);
+    tone(95,0.4,"square",0.12,28,0.03);
+  }
+  function win(){
+    stopMusic();
+    var notes=[523.25,659.25,783.99,1046.5];
+    notes.forEach(function(n,idx){tone(n,0.16,"triangle",0.12,0,idx*0.09);});
+  }
+  function done(){
+    stopMusic();
+    var notes=[523.25,659.25,783.99,1046.5,783.99,1046.5];
+    notes.forEach(function(n,idx){tone(n,0.18,"square",0.08,0,idx*0.11);});
+  }
+
+  return {
+    startMusic:startMusic,stopMusic:stopMusic,
+    coin:coin,crash:crash,win:win,done:done,
+    setMuted:setMuted,isMuted:isMuted,ensure:ensure
+  };
+})();
+</script>
+
+<!-- OYUN -->
+<script id="game">
+"use strict";
+(function(){
+var cv=document.getElementById("c"),ctx=cv.getContext("2d");
+var W=window.innerWidth,H=window.innerHeight;
+function resize(){
+  W=cv.width=window.innerWidth;
+  H=cv.height=window.innerHeight;
+}
+window.addEventListener("resize",resize);
+resize();
+
+var SAVED_LVL_KEY="crv_drive_lvl";
+function loadSavedLevel(){
+  var raw=parseInt(localStorage.getItem(SAVED_LVL_KEY)||"0",10);
+  if(isNaN(raw)||raw<0)return 0;
+  if(raw>=PHYS.LENGTHS.length)return PHYS.LENGTHS.length-1;
+  return raw;
+}
+function saveLevel(v){
+  var clamped=Math.max(0,Math.min(PHYS.LENGTHS.length-1,v));
+  localStorage.setItem(SAVED_LVL_KEY,String(clamped));
+}
+
+var state="menu";
+var lvl=loadSavedLevel(),car,coins,score=0,coinCount=0,crashes=0,stateT=0,time=0;
+var keys={},camX=0,camY=0,parts=[];
+var best=JSON.parse(localStorage.getItem("crv_drive_best")||"{}");
+
+function start(){
+  lvl=loadSavedLevel();
+  saveLevel(lvl);
+  car=PHYS.newCar(lvl);
+  coins=[];
+  var L=PHYS.LENGTHS[lvl];
+  for(var x=500;x<L-300;x+=170+PHYS.hash(x)*140){
+    var ty=PHYS.terrain(x,lvl);
+    coins.push({x:x,y:ty-50-PHYS.hash(x+3)*70,got:false});
+  }
+  coinCount=0;time=0;camX=car.x-W*0.35;camY=car.y-H*0.58;
+  state="play";stateT=0;
+  SND.startMusic();
+}
+function go(){
+  SND.ensure();
+  if(state==="menu"){lvl=loadSavedLevel();score=0;crashes=0;start();}
+  else if(state==="crash"&&stateT>0.5){start();}
+  else if(state==="win"&&stateT>0.5){
+    lvl++;
+    if(lvl>=PHYS.LENGTHS.length){
+      localStorage.removeItem(SAVED_LVL_KEY);
+      lvl=0;
+      state="done";stateT=0;
+      SND.done();
+    }else{
+      saveLevel(lvl);
+      start();
+    }
+  }
+  else if(state==="done"&&stateT>0.5){lvl=0;saveLevel(0);state="menu";stateT=0;SND.stopMusic();}
+}
+window.addEventListener("keydown",function(e){
+  keys[e.code]=true;
+  if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].indexOf(e.code)>=0)e.preventDefault();
+  if(e.code==="Space"||e.code==="Enter")go();
+  if(e.code==="KeyR"&&(state==="play"||state==="crash"))start();
+});
+window.addEventListener("keyup",function(e){keys[e.code]=false;});
+cv.addEventListener("mousedown",go);
+function bind(id,k){
+  var el=document.getElementById(id);
+  var on=function(e){e.preventDefault();keys[k]=true;if(state!=="play")go();};
+  var off=function(e){e.preventDefault();keys[k]=false;};
+  el.addEventListener("touchstart",on,{passive:false});el.addEventListener("touchend",off,{passive:false});
+  el.addEventListener("mousedown",on);el.addEventListener("mouseup",off);el.addEventListener("mouseleave",off);
+}
+bind("bb","TBrake");bind("bgb","TGas");bind("bl1","TRotL");bind("bl2","TRotR");
+cv.addEventListener("touchstart",function(e){if(state!=="play")go();},{passive:true});
+
+function inputs(){
+  return {
+    gas:keys.ArrowRight||keys.KeyD||keys.TGas,
+    brake:keys.ArrowLeft||keys.KeyA||keys.TBrake,
+    rotL:keys.ArrowUp||keys.KeyW||keys.KeyQ||keys.TRotL,
+    rotR:keys.ArrowDown||keys.KeyS||keys.KeyE||keys.TRotR
+  };
+}
+
+var last=performance.now();
+function loop(now){
+  var dt=Math.min(0.033,(now-last)/1000);last=now;
+  stateT+=dt;
+  if(state==="play"){
+    time+=dt;
+    PHYS.step(car,dt,inputs(),lvl);
+    coins.forEach(function(c){
+      if(!c.got&&Math.hypot(c.x-car.x,c.y-car.y)<38){
+        c.got=true;coinCount++;score+=10;SND.coin();
+        for(var i=0;i<8;i++)parts.push({x:c.x,y:c.y,vx:(Math.random()-.5)*300,vy:(Math.random()-.5)*300,life:.6,c:"#ffd400"});
+      }
+    });
+    if(car.crashed){
+      state="crash";stateT=0;crashes++;SND.crash();
+      for(var i=0;i<40;i++){var a=Math.random()*6.28,s=100+Math.random()*400;parts.push({x:car.x,y:car.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-200,life:1.2,c:["#ff8800","#444","#ddd","#ff3300"][i%4]});}
+    }
+    if(car.x>PHYS.LENGTHS[lvl]){
+      state="win";stateT=0;SND.win();
+      var bonus=Math.max(0,Math.round(300-time*3));
+      score+=100+bonus;
+      saveLevel(lvl+1);
+      var key="l"+lvl;if(!best[key]||time<best[key]){best[key]=time;localStorage.setItem("crv_drive_best",JSON.stringify(best));}
+    }
+  }
+  if(car){
+    var tx=car.x+Math.max(0,Math.min(250,car.vx*0.35))-W*0.35;
+    var ty=car.y-H*0.58;
+    camX+=(tx-camX)*Math.min(1,dt*5);camY+=(ty-camY)*Math.min(1,dt*3);
+  }
+  for(var i=parts.length-1;i>=0;i--){var p=parts[i];p.life-=dt;p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.life<=0)parts.splice(i,1);}
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function draw(){
+  var g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#ff9a4a");g.addColorStop(0.5,"#ffd07a");g.addColorStop(1,"#ffe9b8");
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(!car){drawBG(0);overlay();return;}
+  drawBG(camX);
+  ctx.save();ctx.translate(-camX,-camY);
+  drawTerrain();
+  drawFinish();
+  coins.forEach(function(c){
+    if(c.got)return;
+    var s=Math.abs(Math.sin(performance.now()/250+c.x));
+    ctx.fillStyle="#ffd400";ctx.strokeStyle="#a67c00";ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(c.x,c.y,10*(0.35+0.65*s),10,0,0,7);ctx.fill();ctx.stroke();
+  });
+  if(state!=="crash"||stateT<0.05)drawCar();
+  else if(state==="crash")drawWreck();
+  parts.forEach(function(p){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.c;ctx.fillRect(p.x-3,p.y-3,6,6);});
+  ctx.globalAlpha=1;
+  ctx.restore();
+  hud();
+  if(state!=="play")overlay();
+}
+function drawBG(cx){
+  var sunX=W*0.75,sunY=H*0.24;
+  ctx.fillStyle="#fff6c8";ctx.beginPath();ctx.arc(sunX,sunY,60,0,7);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.35)";ctx.beginPath();ctx.arc(sunX,sunY,86,0,7);ctx.fill();
+  var layers=[["#d98a4f",0.1,H*0.55,60],["#b86a3a",0.25,H*0.66,50],["#8f4e2a",0.45,H*0.78,40]];
+  layers.forEach(function(L,li){
+    ctx.fillStyle=L[0];ctx.beginPath();ctx.moveTo(0,H);
+    for(var x=0;x<=W+16;x+=16){
+      ctx.lineTo(x,L[2]+Math.sin((x+cx*L[1])/(110-li*20))*L[3]*0.5+Math.sin((x+cx*L[1])/(37+li*9))*L[3]*0.2);
+    }
+    ctx.lineTo(W,H);ctx.fill();
+  });
+}
+function drawTerrain(){
+  var x0=Math.floor(camX/10)*10-10,x1=camX+W+20;
+  ctx.beginPath();
+  ctx.moveTo(x0,camY+H+200);
+  for(var x=x0;x<=x1;x+=10)ctx.lineTo(x,PHYS.terrain(x,lvl));
+  ctx.lineTo(x1,camY+H+200);ctx.closePath();
+  var g=ctx.createLinearGradient(0,camY+200,0,camY+H+200);
+  g.addColorStop(0,"#5a3418");g.addColorStop(1,"#2b160a");
+  ctx.fillStyle=g;ctx.fill();
+  ctx.beginPath();
+  for(var x2=x0;x2<=x1;x2+=10){var y=PHYS.terrain(x2,lvl);if(x2===x0)ctx.moveTo(x2,y);else ctx.lineTo(x2,y);}
+  ctx.strokeStyle="#6bbf3f";ctx.lineWidth=8;ctx.lineJoin="round";ctx.stroke();
+  ctx.strokeStyle="#3d7f22";ctx.lineWidth=2;ctx.stroke();
+}
+function drawFinish(){
+  var fx=PHYS.LENGTHS[lvl],fy=PHYS.terrain(fx,lvl);
+  ctx.fillStyle="#eee";ctx.fillRect(fx-4,fy-140,8,140);
+  ctx.fillStyle="#AA0000";ctx.beginPath();ctx.moveTo(fx+4,fy-140);ctx.lineTo(fx+70,fy-120+Math.sin(performance.now()/150)*4);ctx.lineTo(fx+4,fy-100);ctx.fill();
+  ctx.fillStyle="#fff";ctx.font="bold 18px sans-serif";ctx.textAlign="center";ctx.fillText("BİTİŞ",fx,fy-150);
+  ctx.fillStyle="#fff";ctx.fillText("BAŞLANGIÇ",120,PHYS.terrain(120,lvl)-100);
+}
+function wheel(x,y,r,rot){
+  ctx.fillStyle="#111";ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  ctx.fillStyle="#bbb";ctx.beginPath();ctx.arc(x,y,r*0.5,0,7);ctx.fill();
+  ctx.strokeStyle="#555";ctx.lineWidth=2;
+  for(var i=0;i<4;i++){var a=rot+i*Math.PI/2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*r*0.5,y+Math.sin(a)*r*0.5);ctx.stroke();}
+}
+var wheelRot=0;
+function drawCar(){
+  wheelRot+=car.vx*0.016/PHYS.WR;
+  ctx.save();ctx.translate(car.x,car.y);ctx.rotate(car.a);
+  ctx.fillStyle="#e8461c";
+  ctx.beginPath();ctx.moveTo(-46,10);ctx.lineTo(-46,-6);ctx.lineTo(-30,-10);ctx.lineTo(-18,-26);ctx.lineTo(16,-26);ctx.lineTo(30,-10);ctx.lineTo(46,-6);ctx.lineTo(46,10);ctx.closePath();ctx.fill();
+  ctx.strokeStyle="#7a1d08";ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle="#bfe8ff";
+  ctx.beginPath();ctx.moveTo(-14,-10);ctx.lineTo(-8,-22);ctx.lineTo(12,-22);ctx.lineTo(24,-10);ctx.closePath();ctx.fill();
+  ctx.strokeStyle="#334";ctx.stroke();
+  ctx.fillStyle="#fff";ctx.fillRect(40,-4,6,6);
+  ctx.fillStyle="#AA0000";ctx.fillRect(-46,-2,6,8);
+  ctx.restore();
+  [-1,1].forEach(function(s){
+    var p=PHYS.wheelPos(car,s);
+    wheel(car.x+p.rx,car.y+p.ry,PHYS.WR,wheelRot);
+  });
+}
+function drawWreck(){
+  ctx.save();ctx.translate(car.x,car.y);ctx.rotate(car.a);
+  ctx.fillStyle="#7a2a10";ctx.fillRect(-46,-8,92,18);
+  ctx.fillStyle="#333";ctx.fillRect(-20,-20,36,12);
+  ctx.restore();
+  [-1,1].forEach(function(s){var p=PHYS.wheelPos(car,s);wheel(car.x+p.rx,car.y+p.ry,PHYS.WR,wheelRot);});
+}
+function hud(){
+  ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(10,10,440,40);
+  ctx.strokeStyle="#AA0000";ctx.lineWidth=2;ctx.strokeRect(10,10,440,40);
+  ctx.fillStyle="#fff";ctx.font="bold 16px sans-serif";ctx.textAlign="left";
+  ctx.fillText("Seviye "+(lvl+1)+"/"+PHYS.LENGTHS.length+"   Süre: "+time.toFixed(1)+"s   Altın: "+coinCount+"   Puan: "+score,20,36);
+  var pr=Math.max(0,Math.min(1,car.x/PHYS.LENGTHS[lvl]));
+  ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(W/2-150,18,300,10);
+  ctx.fillStyle="#AA0000";ctx.fillRect(W/2-150,18,300*pr,10);
+  ctx.fillStyle="#fff";ctx.font="12px sans-serif";ctx.textAlign="center";
+  ctx.fillText("→/D gaz  ←/A fren  ↑/W geri takla  ↓/S ileri takla  R yeniden",W/2,44);
+}
+function overlay(){
+  ctx.fillStyle="rgba(0,0,0,.78)";ctx.fillRect(0,0,W,H);
+  ctx.textAlign="center";
+  var cy=H*0.46;
+  ctx.fillStyle="#AA0000";ctx.font="bold 22px sans-serif";ctx.fillText("CRV GAMES",W/2,cy-170);
+  ctx.fillStyle="#fff";
+  if(state==="menu"){
+    ctx.font="bold 54px sans-serif";ctx.fillText("ENGEBELİ YOL SÜRÜŞÜ",W/2,cy-100);
+    ctx.font="20px sans-serif";
+    ["→ / D: gaz   ← / A: fren ve geri vites","↑ / W ve ↓ / S: havada ve yerde arabayı döndür","Arabanın çatısı yere değerse kaybedersin!","Altınları topla, bitiş bayrağına ulaş. 30 seviye var. (Kayıt: Seviye "+(lvl+1)+")","","Başlamak için tıkla ya da Boşluk'a bas"].forEach(function(l,i){ctx.fillText(l,W/2,cy-40+i*32);});
+  }else if(state==="crash"){
+    ctx.font="bold 54px sans-serif";ctx.fillText("KAZA!",W/2,cy-60);
+    ctx.font="22px sans-serif";ctx.fillText("Tekrar denemek için tıkla / Boşluk / R",W/2,cy);
+  }else if(state==="win"){
+    ctx.font="bold 54px sans-serif";ctx.fillText("SEVİYE BİTTİ!",W/2,cy-70);
+    ctx.font="22px sans-serif";
+    ctx.fillText("Süre: "+time.toFixed(1)+" sn   Altın: "+coinCount+"   Toplam puan: "+score,W/2,cy-10);
+    ctx.fillText("Devam için tıkla / Boşluk",W/2,cy+40);
+  }else if(state==="done"){
+    ctx.font="bold 50px sans-serif";ctx.fillText("TÜM SEVİYELER BİTTİ!",W/2,cy-70);
+    ctx.font="22px sans-serif";ctx.fillText("Toplam puan: "+score+"   Kaza: "+crashes,W/2,cy-10);
+    ctx.fillText("Menüye dönmek için tıkla",W/2,cy+40);
+  }
+}
+
+var sndBtn=document.getElementById("snd");
+sndBtn.addEventListener("click",function(e){
+  e.stopPropagation();
+  SND.setMuted(!SND.isMuted());
+  sndBtn.innerText=SND.isMuted()?"🔇 Ses Kapalı":"🔊 Ses Açık";
+  if(!SND.isMuted()&&state==="play")SND.startMusic();
+});
+
+var fsb=document.getElementById("fs");
+fsb.addEventListener("click",function(){
+  var el=document.documentElement;
+  if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document);}
+  else{(el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);}
+});
+document.addEventListener("fullscreenchange",function(){fsb.innerText=document.fullscreenElement?"⛶ Tam Ekrandan Çık":"⛶ Tam Ekran";});
+
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

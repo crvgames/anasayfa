@@ -1,0 +1,874 @@
+ <!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta name="google-site-verification" content="kLCS6z8Lb3jZLTBq6-TJDJSFEFtRTSW3B3IMBYlx5wo" />
+    <link rel="icon" href="favicon0.png" type="image/png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fizik Tabanlı Silah Düellosu V5.2</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0; padding: 0;
+            width: 100vw; height: 100vh;
+            background-color: #121212; color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden; display: flex;
+            justify-content: center; align-items: center;
+        }
+        #game-wrapper {
+            position: relative; width: 100vw; height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+            background: #141414;
+        }
+        canvas { display: block; border: none; }
+        .screen {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(20, 20, 20, 0.95);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            z-index: 100;
+        }
+        .hidden { display: none !important; }
+        h1 {
+            font-size: 42px; margin-bottom: 10px;
+            color: #00aad4; text-shadow: 0 4px 10px rgba(0,170,212,0.3);
+        }
+        p { color: #aaa; margin-bottom: 20px; font-size: 16px; text-align: center; line-height: 1.5; }
+        
+        input[type="text"] {
+            padding: 12px 20px; font-size: 18px; border-radius: 20px;
+            border: 2px solid #00aad4; background: #222; color: #fff;
+            text-align: center; outline: none; margin-bottom: 20px;
+            width: 250px;
+        }
+        
+        .btn {
+            background-color: #002c5f; color: white; border: none;
+            padding: 15px 40px; font-size: 18px; font-weight: bold;
+            border-radius: 30px; cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4); transition: all 0.2s;
+            margin: 10px; min-width: 200px;
+        }
+        .btn:hover { background-color: #00448f; transform: scale(1.05); }
+
+        #top-left-controls {
+            position: absolute; top: 20px; left: 20px;
+            display: flex; flex-direction: column; gap: 10px; z-index: 60;
+        }
+        
+        .icon-btn {
+            background-color: #333; color: #fff; border: 2px solid #555;
+            padding: 10px 15px; font-size: 14px; font-weight: bold;
+            border-radius: 6px; cursor: pointer; text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3); transition: all 0.2s;
+            min-width: 160px;
+        }
+        .icon-btn:hover { background-color: #444; }
+        
+        #pd-btn.active {
+            background-color: #ff9800; border-color: #ffb74d; color: #000;
+            box-shadow: 0 0 15px rgba(255, 152, 0, 0.6);
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.8; } 100% { opacity: 1; } }
+
+        #hud {
+            position: absolute; top: 20px; left: 0; width: 100%;
+            display: flex; justify-content: space-around; align-items: center;
+            font-size: 22px; font-weight: bold; pointer-events: none;
+            z-index: 50; padding: 0 50px;
+        }
+        #player-hud { color: #4caf50; }
+        #bot-hud { color: #f44336; }
+        .ability-box {
+            display: flex; flex-direction: column; align-items: center;
+            gap: 5px; background: rgba(0,0,0,0.6);
+            padding: 8px 15px; border-radius: 10px; min-width: 200px;
+        }
+        .ability-box .ability-text { color: #ffeb3b; font-size: 14px; }
+        .ability-box .bar-bg { width: 100%; height: 6px; background: #444; border-radius: 3px; overflow: hidden; }
+        .ability-box .bar-fill { width: 100%; height: 100%; background: #ffeb3b; transition: width 0.1s linear; }
+        .btn.mp { background-color: #7b1fa2; }
+        .btn.mp:hover { background-color: #9c27b0; }
+        #room-code { font-size: 48px; letter-spacing: 8px; color: #ffeb3b; font-weight: bold; margin: 10px 0; }
+        #online-status { min-height: 24px; color: #ccc; margin: 10px 0; }
+        input.code { text-transform: uppercase; letter-spacing: 4px; }
+        .menu-row { display: flex; flex-wrap: wrap; justify-content: center; }
+        #ability-container {
+            display: flex; flex-direction: column; align-items: center;
+            gap: 5px; background: rgba(0,0,0,0.6);
+            padding: 8px 15px; border-radius: 10px; min-width: 200px;
+        }
+        #ability-hud { color: #ffeb3b; font-size: 14px; }
+        #bar-bg { width: 100%; height: 6px; background: #444; border-radius: 3px; overflow: hidden; }
+        #bar-fill { width: 100%; height: 100%; background: #ffeb3b; transition: width 0.1s linear; }
+    </style>
+</head>
+<body>
+<div id="game-wrapper">
+    <div id="top-left-controls" class="hidden">
+        <button id="pd-btn" class="icon-btn" onclick="togglePurDikkat()">PÜR DİKKAT [P]</button>
+        <button id="pause-btn" class="icon-btn" onclick="pauseBtnClick()">DURAKLAT [ESC]</button>
+        <button id="audio-btn" class="icon-btn" onclick="toggleAudio()">🔊 SES</button>
+    </div>
+
+    <div id="hud" class="hidden">
+        <div id="player-hud"><span id="p-name-display">OYUNCU</span>: <span id="p-score">0</span></div>
+        <div id="ability-container" class="ability-box">
+            <div id="ability-hud" class="ability-text">TARAMALI: HAZIR</div>
+            <div class="bar-bg"><div id="bar-fill" class="bar-fill"></div></div>
+        </div>
+        <div id="ability-container2" class="ability-box hidden">
+            <div id="ability-hud2" class="ability-text">TARAMALI: HAZIR</div>
+            <div class="bar-bg"><div id="bar-fill2" class="bar-fill"></div></div>
+        </div>
+        <div id="bot-hud"><span id="b-name-display">BOT</span>: <span id="b-score">0</span></div>
+    </div>
+
+    <div id="main-menu" class="screen">
+        <h1>SİLAH DÜELLOSU V5.2</h1>
+        <input type="text" id="player-name" placeholder="1. Oyuncu Adı" maxlength="12">
+        <p>
+            <b>10 Skora Ulaşan Kazandır!</b><br><br>
+            <b>Sol Tık / [F]:</b> Tekli Ateş | <b>Sağ Tık / [G]:</b> Taramalı<br>
+            <b>[P]:</b> Pür Dikkat (zamanı yavaşlatır, sadece tek oyunculuda) | <b>[ESC]:</b> Duraklat
+        </p>
+        <div class="menu-row">
+            <button class="btn" onclick="startGame('single')">TEK OYUNCULU (BOT)</button>
+            <button class="btn mp" style="background-color:#00796b;" onclick="openOnlineMenu()">ONLİNE (SUNUCULU)</button>
+        </div>
+    </div>
+
+    <div id="online-menu" class="screen hidden">
+        <h1>ONLİNE DÜELLO</h1>
+        <p>Adın, ana menüdeki isim kutusundan alınır.<br>Oda kuran sol taraftaki (yeşil) silahı, katılan sağdaki (kırmızı) silahı kullanır.<br>Kontroller: Sol Tık / [F] tekli ateş, Sağ Tık / [G] taramalı</p>
+        <div class="menu-row">
+            <button class="btn mp" style="background-color:#00796b;" onclick="hostRoom()">ODA KUR</button>
+        </div>
+        <div id="room-code"></div>
+        <input type="text" id="join-code" class="code" placeholder="ODA KODU" maxlength="5">
+        <div class="menu-row">
+            <button class="btn mp" onclick="joinRoom()">ODAYA KATIL</button>
+            <button class="btn" style="background-color: #444;" onclick="closeOnlineMenu()">GERİ</button>
+        </div>
+        <div id="online-status"></div>
+    </div>
+
+    <div id="pause-menu" class="screen hidden">
+        <h1>OYUN DURAKLATILDI</h1>
+        <button class="btn" onclick="togglePause()">DEVAM ET</button>
+        <button class="btn" style="background-color: #444;" onclick="showMainMenu()">ANA MENÜ</button>
+    </div>
+
+    <div id="game-over-menu" class="screen hidden">
+        <h1 id="game-over-title">OYUN BİTTİ</h1>
+        <p id="game-result-text"></p>
+        <p id="wait-text" class="hidden">Ev sahibinin yeniden başlatması bekleniyor...</p>
+        <button id="restart-btn" class="btn" onclick="restartGame()">YENİDEN BAŞLAT</button>
+        <button class="btn" style="background-color: #444;" onclick="showMainMenu()">ANA MENÜ</button>
+    </div>
+
+    <div id="canvas-container"></div>
+</div>
+
+<script>
+    const { Engine, Render, Runner, Bodies, Composite, Body, Vector, Events } = Matter;
+
+    let engine, render, runner;
+    let gameMode = 'single';           // 'single' | 'host' | 'guest'
+    let playerName = "Oyuncu";
+    let leftName = "Oyuncu", rightName = "BOT";
+    let scores = [0, 0];
+    let bullets = [];
+    let isGameRunning = false;
+    let isPaused = false;
+    let botInterval;
+
+    let isPurDikkatActive = false;     // sadece tek oyunculuda kullanılır
+    let timeScale = 1.0;
+
+    const maxRapidTime = 5000;
+    // İki oyuncu için ayrı durum (index 1: çok oyunculuda 2. oyuncu, tek oyunculuda bot)
+    const players = [
+        { weapon: null, rapidPressed: false, cooldown: false, timeLeft: maxRapidTime, interval: null,
+          hud: 'ability-hud', bar: 'bar-fill', type: 'p1' },
+        { weapon: null, rapidPressed: false, cooldown: false, timeLeft: maxRapidTime, interval: null,
+          hud: 'ability-hud2', bar: 'bar-fill2', type: 'p2' }
+    ];
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let leftWall, rightWall, topWall, bottomWall;
+
+    let audioCtx = null;
+    let isMuted = false;
+
+    window.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('player-name').value = localStorage.getItem('duelPlayerName') || "Oyuncu";
+    });
+
+    function initAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+
+    let pendingEv = [];
+    function playSound(type) {
+        if (gameMode === 'host' && type !== 'slow') pendingEv.push(type);
+        if (isMuted || !audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'shoot') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.exponentialRampToValueAtTime(10, now + 0.15);
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+            osc.start(now); osc.stop(now + 0.15);
+        } else if (type === 'hit') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(30, now + 0.2);
+            gain.gain.setValueAtTime(0.4, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+            osc.start(now); osc.stop(now + 0.2);
+        } else if (type === 'slow') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(400, now);
+            osc.frequency.exponentialRampToValueAtTime(100, now + 0.3);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+            osc.start(now); osc.stop(now + 0.3);
+        }
+    }
+
+    function toggleAudio() {
+        isMuted = !isMuted;
+        document.getElementById('audio-btn').textContent = isMuted ? "🔇 SESSİZ" : "🔊 SES";
+    }
+
+    window.addEventListener('contextmenu', e => e.preventDefault());
+
+    window.addEventListener('resize', () => {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        if (render) {
+            render.canvas.width = width;
+            render.canvas.height = height;
+            render.options.width = width;
+            render.options.height = height;
+        }
+        if (engine && bottomWall) {
+            Body.setPosition(bottomWall, { x: width / 2, y: height + 20 });
+            Body.setPosition(topWall, { x: width / 2, y: -20 });
+            Body.setPosition(leftWall, { x: -20, y: height / 2 });
+            Body.setPosition(rightWall, { x: width + 20, y: height / 2 });
+        }
+    });
+
+    // ---------- Girdi ----------
+    // Tek oyunculu ve host: F/G + fare. Misafir (online): F/G/K/L + fare.
+    function keyPlayer(k) {
+        if (gameMode === 'guest') return ['f', 'g', 'k', 'l'].includes(k) ? 1 : -1;
+        return (k === 'f' || k === 'g') ? 0 : -1;   // single ve host
+    }
+    const isRapidKey = k => k === 'g' || k === 'l';
+    const mouseIdx = () => gameMode === 'guest' ? 1 : 0;
+
+    function doShot(i)    { if (gameMode === 'guest') sendNet({ t: 'in', a: 'shot' });    else singleShot(i); }
+    function doPress(i)   { if (gameMode === 'guest') sendNet({ t: 'in', a: 'press' });   else pressRapid(i); }
+    function doRelease(i) { if (gameMode === 'guest') sendNet({ t: 'in', a: 'release' }); else releaseRapid(i); }
+
+    window.addEventListener('keydown', (e) => {
+        if (!isGameRunning) return;
+        const k = e.key.toLowerCase();
+        if (e.key === 'Escape') { togglePause(); return; }
+        if (k === 'p') { togglePurDikkat(); return; }
+        if (isPaused || e.repeat) return;
+        const i = keyPlayer(k);
+        if (i < 0) return;
+        if (isRapidKey(k)) doPress(i); else doShot(i);
+    });
+
+    window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        const i = keyPlayer(k);
+        if (i >= 0 && isRapidKey(k)) doRelease(i);
+    });
+
+    window.addEventListener('mousedown', (e) => {
+        if (!isGameRunning || isPaused) return;
+        if (e.button === 0) doShot(mouseIdx());
+        else if (e.button === 2) doPress(mouseIdx());
+    });
+    window.addEventListener('mouseup', (e) => {
+        if (e.button === 2 && isGameRunning) doRelease(mouseIdx());
+    });
+
+    function singleShot(i) {
+        const p = players[i];
+        if (!p.weapon || p.rapidPressed) return;
+        fire(p.weapon, p.type);
+    }
+
+    function pressRapid(i) {
+        const p = players[i];
+        if (!p.weapon || p.cooldown || p.rapidPressed) return;
+        p.rapidPressed = true;
+        startRapidFire(i);
+    }
+
+    function releaseRapid(i) {
+        const p = players[i];
+        p.rapidPressed = false;
+        stopRapidFire(i);
+    }
+
+    // ---------- Motor ----------
+    function initEngine() {
+        if (engine) return;
+
+        engine = Engine.create({ gravity: { y: 1.1 } });
+        render = Render.create({
+            element: document.getElementById('canvas-container'),
+            engine: engine,
+            options: { width: width, height: height, wireframes: false, background: '#141414' }
+        });
+
+        Render.run(render);
+        runner = Runner.create();
+        Runner.run(runner, engine);
+
+        const wallOptions = { isStatic: true, render: { fillStyle: '#222' }, restitution: 0.5, friction: 0.01 };
+        bottomWall = Bodies.rectangle(width / 2, height + 20, width * 2, 60, wallOptions);
+        topWall = Bodies.rectangle(width / 2, -20, width * 2, 60, wallOptions);
+        leftWall = Bodies.rectangle(-20, height / 2, 60, height * 2, wallOptions);
+        rightWall = Bodies.rectangle(width + 20, height / 2, 60, height * 2, wallOptions);
+        Composite.add(engine.world, [bottomWall, topWall, leftWall, rightWall]);
+
+        Events.on(engine, 'beforeUpdate', () => {
+            if (!isGameRunning || isPaused) return;
+            if (gameMode === 'guest') return;   // misafirde fizik yok, durum sunucudan (host) gelir
+
+            engine.timing.timeScale = timeScale;
+
+            // Taramalı enerji tüketimi (her iki oyuncu için)
+            players.forEach((p, i) => {
+                if (p.rapidPressed && !p.cooldown) {
+                    p.timeLeft -= 16.67 * timeScale;
+                    updateRapidBar(i);
+                    if (p.timeLeft <= 0) {
+                        p.timeLeft = 0;
+                        startCooldown(i);
+                    }
+                }
+            });
+
+            bullets = bullets.filter(b => {
+                Body.setVelocity(b.body, { x: b.velocity.x * timeScale, y: b.velocity.y * timeScale });
+
+                const pos = b.body.position;
+                if (pos.x < 0 || pos.x > width || pos.y < 0 || pos.y > height) {
+                    Composite.remove(engine.world, b.body);
+                    return false;
+                }
+
+                const shooter = b.type === 'p1' ? 0 : 1;
+                const target = players[1 - shooter].weapon;
+                if (target && Vector.magnitude(Vector.sub(pos, target.position)) < 28) {
+                    playSound('hit');
+                    scores[shooter]++;
+                    updateScoreUI();
+                    Composite.remove(engine.world, b.body);
+                    if (scores[shooter] >= 10) endGame(shooter);
+                    else nextRound();
+                    return false;
+                }
+                return true;
+            });
+        });
+    }
+
+    function updateScoreUI() {
+        document.getElementById('p-score').textContent = scores[0];
+        document.getElementById('b-score').textContent = scores[1];
+    }
+
+    // ---------- Pür Dikkat (SADECE tek oyunculu) ----------
+    function togglePurDikkat() {
+        if (gameMode !== 'single' || !isGameRunning || isPaused) return;
+        isPurDikkatActive = !isPurDikkatActive;
+        const pdBtn = document.getElementById('pd-btn');
+        playSound('slow');
+
+        if (isPurDikkatActive) {
+            timeScale = 0.33;
+            pdBtn.classList.add('active');
+            pdBtn.textContent = "PÜR DİKKAT: AKTİF";
+        } else {
+            timeScale = 1.0;
+            pdBtn.classList.remove('active');
+            pdBtn.textContent = "PÜR DİKKAT [P]";
+        }
+        startBotAI();
+        // Aktif taramalı atışın hızını güncelle
+        if (players[0].rapidPressed && !players[0].cooldown) startRapidFire(0);
+    }
+
+    function pauseBtnClick() {
+        if (gameMode === 'host' || gameMode === 'guest') showMainMenu();
+        else togglePause();
+    }
+
+    function togglePause() {
+        if (!isGameRunning) return;
+        if (gameMode === 'host' || gameMode === 'guest') return;   // online modda duraklatma yok
+        isPaused = !isPaused;
+        const pauseMenu = document.getElementById('pause-menu');
+
+        if (isPaused) {
+            pauseMenu.classList.remove('hidden');
+            clearInterval(botInterval);
+            players.forEach(p => clearInterval(p.interval));
+        } else {
+            pauseMenu.classList.add('hidden');
+            startBotAI();
+            players.forEach((p, i) => { if (p.rapidPressed && !p.cooldown) startRapidFire(i); });
+        }
+    }
+
+    function createPistol(x, y, color, isBot = false) {
+        const barrelOffsetX = isBot ? -10 : 10;
+        const barrel = Bodies.rectangle(x + barrelOffsetX, y, 35, 12, { render: { fillStyle: color } });
+        const grip = Bodies.rectangle(x - 5, y + 12, 12, 22, { render: { fillStyle: color } });
+
+        const pistol = Body.create({
+            parts: [barrel, grip],
+            restitution: 0.5,
+            friction: 0.02,
+            frictionAir: 0.01
+        });
+
+        barrel.label = "namlu";
+        Body.setPosition(pistol, { x: x, y: y });
+        Body.setAngularVelocity(pistol, (Math.random() - 0.5) * 0.2);
+        return pistol;
+    }
+
+    function startGame(mode) {
+        if (mode) gameMode = mode;
+        initAudio();
+
+        const in1 = document.getElementById('player-name').value.trim();
+        playerName = in1 !== "" ? in1 : "Oyuncu";
+        localStorage.setItem('duelPlayerName', playerName);
+
+        if (gameMode === 'host')       { leftName = playerName;  rightName = remoteName; }
+        else if (gameMode === 'guest') { leftName = remoteName;  rightName = playerName; }
+        else                           { leftName = playerName;  rightName = "BOT"; }
+
+        const multi = gameMode !== 'single';
+        const online = gameMode === 'host' || gameMode === 'guest';
+        document.getElementById('p-name-display').textContent = leftName.toUpperCase();
+        document.getElementById('b-name-display').textContent = rightName.toUpperCase();
+
+        ['main-menu', 'online-menu', 'game-over-menu', 'pause-menu'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        document.getElementById('hud').classList.remove('hidden');
+        document.getElementById('top-left-controls').classList.remove('hidden');
+
+        // Pür Dikkat sadece tek oyunculuda
+        document.getElementById('pd-btn').classList.toggle('hidden', multi);
+        document.getElementById('ability-container2').classList.toggle('hidden', !multi);
+        document.getElementById('pause-btn').textContent = online ? "ONLİNE'DAN ÇIK" : "DURAKLAT [ESC]";
+
+        scores = [0, 0];
+        updateScoreUI();
+
+        isPurDikkatActive = false; isPaused = false;
+        timeScale = 1.0;
+        const pdBtn = document.getElementById('pd-btn');
+        pdBtn.classList.remove('active');
+        pdBtn.textContent = "PÜR DİKKAT [P]";
+
+        resetRapidFireState();
+        initEngine();
+        engine.timing.timeScale = 1.0;
+        engine.gravity.scale = gameMode === 'guest' ? 0 : 0.001;
+        isGameRunning = true;
+        resetRoundData();
+        startBotAI();
+
+        clearInterval(snapshotTimer);
+        if (gameMode === 'host') {
+            pendingEv = [];
+            sendNet({ t: 'start', name: leftName });
+            snapshotTimer = setInterval(sendSnapshot, 33);
+        }
+    }
+
+    function nextRound() {
+        if (!isGameRunning) return;
+        players.forEach((p, i) => { p.rapidPressed = false; stopRapidFire(i); });
+        resetRoundData();
+    }
+
+    function resetRoundData() {
+        players.forEach(p => { if (p.weapon) Composite.remove(engine.world, p.weapon); });
+        bullets.forEach(b => Composite.remove(engine.world, b.body));
+        bullets = [];
+
+        players[0].weapon = createPistol(width * 0.25, 100, '#4caf50', false);
+        players[1].weapon = createPistol(width * 0.75, 100, '#f44336', true);
+        Composite.add(engine.world, [players[0].weapon, players[1].weapon]);
+        if (gameMode === 'guest') players.forEach(p => Body.setStatic(p.weapon, true));
+    }
+
+    // Bot sadece tek oyunculuda ateş eder
+    function startBotAI() {
+        clearInterval(botInterval);
+        if (gameMode !== 'single') return;
+        const delay = isPurDikkatActive ? 2550 : 850;
+
+        botInterval = setInterval(() => {
+            if (!isGameRunning || !players[1].weapon || isPaused) return;
+            fire(players[1].weapon, 'p2', true);
+        }, delay);
+    }
+
+    function fire(fromWeapon, type, isLeftFacing) {
+        playSound('shoot');
+        const barrelPart = fromWeapon.parts.find(p => p.label === "namlu") || fromWeapon.parts[1];
+        const pos = fromWeapon.position;
+        let angle = fromWeapon.angle;
+        const barrelAngle = barrelPart.angle;
+        const facingLeft = type === 'p2';   // 2. oyuncu / bot sola bakar
+
+        let fireX = barrelPart.position.x + Math.cos(barrelAngle) * 17.5;
+        let fireY = barrelPart.position.y + Math.sin(barrelAngle) * 17.5;
+
+        if (facingLeft) {
+            angle += Math.PI;
+            fireX = barrelPart.position.x - Math.cos(barrelAngle) * 17.5;
+            fireY = barrelPart.position.y - Math.sin(barrelAngle) * 17.5;
+        }
+
+        const bullet = Bodies.circle(fireX, fireY, 4, {
+            isSensor: true,
+            render: { fillStyle: '#ffeb3b' }
+        });
+
+        const speed = 24;
+        const velocity = { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed };
+
+        const recoilForce = 0.025;
+        Body.applyForce(fromWeapon, pos, {
+            x: -Math.cos(angle) * recoilForce,
+            y: -Math.sin(angle) * recoilForce
+        });
+
+        Composite.add(engine.world, bullet);
+        bullets.push({ body: bullet, velocity: velocity, type: type });
+    }
+
+    // ---------- Taramalı mod ----------
+    function startRapidFire(i) {
+        const p = players[i];
+        clearInterval(p.interval);
+        const hud = document.getElementById(p.hud);
+        hud.textContent = "TARAMALI: ATEŞLENİYOR 🔥";
+        hud.style.color = "#f44336";
+        document.getElementById(p.bar).style.background = "#f44336";
+
+        // Pür dikkat sadece tek oyunculuda var
+        const slow = gameMode === 'single' && isPurDikkatActive;
+        const delay = slow ? 300 : 100;
+
+        p.interval = setInterval(() => {
+            if (isGameRunning && p.weapon && !p.cooldown && !isPaused) fire(p.weapon, p.type);
+        }, delay);
+    }
+
+    function readyText() {
+        return "TARAMALI: HAZIR";
+    }
+
+    function stopRapidFire(i) {
+        const p = players[i];
+        clearInterval(p.interval);
+        if (!p.cooldown) {
+            const hud = document.getElementById(p.hud);
+            hud.textContent = readyText();
+            hud.style.color = "#ffeb3b";
+            document.getElementById(p.bar).style.background = "#ffeb3b";
+        }
+    }
+
+    function startCooldown(i) {
+        const p = players[i];
+        p.rapidPressed = false;
+        p.cooldown = true;
+        stopRapidFire(i);
+
+        const infoHud = document.getElementById(p.hud);
+        const barFill = document.getElementById(p.bar);
+        infoHud.style.color = "#aaa";
+        barFill.style.background = "#555";
+
+        let cooldownTime = 10; p.cdLeft = 10;
+        infoHud.textContent = `TARAMALI DOLUYOR: ${cooldownTime}sn`;
+
+        const cdInterval = setInterval(() => {
+            if (isPaused) return;
+            if (!isGameRunning) { clearInterval(cdInterval); return; }
+            cooldownTime--; p.cdLeft = cooldownTime;
+            infoHud.textContent = `TARAMALI DOLUYOR: ${cooldownTime}sn`;
+            barFill.style.width = `${((10 - cooldownTime) / 10) * 100}%`;
+
+            if (cooldownTime <= 0) {
+                clearInterval(cdInterval);
+                p.cooldown = false;
+                p.timeLeft = maxRapidTime;
+                updateRapidBar(i);
+                infoHud.textContent = readyText();
+                infoHud.style.color = "#ffeb3b";
+                barFill.style.background = "#ffeb3b";
+            }
+        }, 1000);
+        p.cdInterval = cdInterval;
+    }
+
+    function updateRapidBar(i) {
+        const percent = (players[i].timeLeft / maxRapidTime) * 100;
+        document.getElementById(players[i].bar).style.width = `${Math.max(0, percent)}%`;
+    }
+
+    function resetRapidFireState() {
+        players.forEach((p, i) => {
+            clearInterval(p.interval);
+            clearInterval(p.cdInterval);
+            p.rapidPressed = false;
+            p.cooldown = false;
+            p.timeLeft = maxRapidTime;
+            updateRapidBar(i);
+            const hud = document.getElementById(p.hud);
+            hud.textContent = readyText();
+            hud.style.color = "#ffeb3b";
+            document.getElementById(p.bar).style.background = "#ffeb3b";
+        });
+    }
+
+    function endGame(winner) {
+        isGameRunning = false;
+        clearInterval(botInterval);
+        clearInterval(snapshotTimer);
+        players.forEach(p => { p.rapidPressed = false; clearInterval(p.interval); });
+        if (gameMode === 'host') sendNet({ t: 'over', w: winner, sc: scores });
+
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('top-left-controls').classList.add('hidden');
+        document.getElementById('game-over-menu').classList.remove('hidden');
+        document.getElementById('restart-btn').classList.toggle('hidden', gameMode === 'guest');
+        document.getElementById('wait-text').classList.toggle('hidden', gameMode !== 'guest');
+
+        const title = document.getElementById('game-over-title');
+        const resultText = document.getElementById('game-result-text');
+        const scoreLine = `Skor: <b>${scores[0]} - ${scores[1]}</b>`;
+
+        if (gameMode !== 'single') {
+            const wName = winner === 0 ? leftName : rightName;
+            title.textContent = `${wName.toUpperCase()} KAZANDI!`;
+            title.style.color = winner === 0 ? "#4caf50" : "#f44336";
+            resultText.innerHTML = `<b>${wName}</b> 10 puana ulaşarak düelloyu kazandı!<br>${scoreLine}`;
+        } else if (winner === 0) {
+            title.textContent = "TEBRİKLER, KAZANDINIZ!";
+            title.style.color = "#4caf50";
+            resultText.innerHTML = `<b>${playerName}</b> 10 puana ulaşarak Bot'u mağlup etti!<br>${scoreLine}`;
+        } else {
+            title.textContent = "KAYBETTİNİZ!";
+            title.style.color = "#f44336";
+            resultText.innerHTML = `Bot 10 puana ulaştı.<br>${scoreLine}`;
+        }
+    }
+
+    function restartGame() {
+        if (gameMode === 'guest') return;   // misafir ev sahibini bekler
+        startGame();
+    }
+
+    function showMainMenu() {
+        leaveOnline();
+        ['game-over-menu', 'pause-menu', 'hud', 'top-left-controls', 'online-menu'].forEach(id => document.getElementById(id).classList.add('hidden'));
+        document.getElementById('main-menu').classList.remove('hidden');
+        isGameRunning = false;
+        isPaused = false;
+        clearInterval(botInterval);
+        players.forEach(p => { p.rapidPressed = false; clearInterval(p.interval); });
+    }
+
+    // =====================  ONLİNE (PeerJS sunucusu üzerinden)  =====================
+    // Host (oda kuran) oyunun tek gerçek fizik hesaplayıcısıdır; misafir sadece girdi yollar ve görüntüyü alır.
+    let peer = null, conn = null, snapshotTimer = null, remoteName = "Rakip";
+    const ROOM_PREFIX = 'sd52-';
+
+    function sendNet(m) { if (conn && conn.open) conn.send(m); }
+    function setOnlineStatus(t) { document.getElementById('online-status').textContent = t; }
+    function getOwnName() { return document.getElementById('player-name').value.trim() || "Oyuncu"; }
+
+    function openOnlineMenu() {
+        document.getElementById('main-menu').classList.add('hidden');
+        document.getElementById('online-menu').classList.remove('hidden');
+        document.getElementById('room-code').textContent = '';
+        setOnlineStatus('');
+    }
+
+    function closeOnlineMenu() {
+        leaveOnline();
+        document.getElementById('online-menu').classList.add('hidden');
+        document.getElementById('main-menu').classList.remove('hidden');
+    }
+
+    function leaveOnline() {
+        clearInterval(snapshotTimer); snapshotTimer = null;
+        const c = conn, p = peer;
+        conn = null; peer = null;
+        try { if (c) c.close(); } catch (e) {}
+        try { if (p) p.destroy(); } catch (e) {}
+    }
+
+    function onlineDisconnected(msg) {
+        leaveOnline();
+        showMainMenu();
+        openOnlineMenu();
+        setOnlineStatus(msg);
+    }
+
+    function genCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let c = '';
+        for (let i = 0; i < 5; i++) c += chars[Math.floor(Math.random() * chars.length)];
+        return c;
+    }
+
+    function wireConn(c) {
+        c.on('data', handleNet);
+        c.on('close', () => { if (conn === c) onlineDisconnected('Rakibin bağlantısı koptu.'); });
+        c.on('error', () => { if (conn === c) onlineDisconnected('Bağlantı hatası.'); });
+    }
+
+    function hostRoom() {
+        if (typeof Peer === 'undefined') { setOnlineStatus('Online kütüphane yüklenemedi (internet bağlantını kontrol et).'); return; }
+        leaveOnline();
+        const code = genCode();
+        const p = new Peer(ROOM_PREFIX + code);
+        peer = p;
+        setOnlineStatus('Oda oluşturuluyor...');
+        p.on('open', () => {
+            document.getElementById('room-code').textContent = code;
+            setOnlineStatus('Rakip bekleniyor... Bu kodu arkadaşına ver.');
+        });
+        p.on('error', err => {
+            if (err.type === 'unavailable-id') { hostRoom(); return; }
+            setOnlineStatus('Hata: ' + err.type);
+        });
+        p.on('connection', c => {
+            if (conn) { c.close(); return; }
+            conn = c;
+            wireConn(c);
+        });
+    }
+
+    function joinRoom() {
+        if (typeof Peer === 'undefined') { setOnlineStatus('Online kütüphane yüklenemedi (internet bağlantını kontrol et).'); return; }
+        const code = document.getElementById('join-code').value.trim().toUpperCase();
+        if (code.length < 4) { setOnlineStatus('Lütfen oda kodunu gir.'); return; }
+        leaveOnline();
+        document.getElementById('room-code').textContent = '';
+        setOnlineStatus('Bağlanılıyor...');
+        const p = new Peer();
+        peer = p;
+        p.on('open', () => {
+            const c = p.connect(ROOM_PREFIX + code, { reliable: true });
+            conn = c;
+            wireConn(c);
+            c.on('open', () => {
+                setOnlineStatus('Bağlandı! Oyun başlıyor...');
+                c.send({ t: 'hello', name: getOwnName() });
+            });
+        });
+        p.on('error', err => {
+            setOnlineStatus(err.type === 'peer-unavailable' ? 'Oda bulunamadı. Kodu kontrol et.' : 'Hata: ' + err.type);
+        });
+    }
+
+    function handleNet(m) {
+        if (!m || !m.t) return;
+        if (m.t === 'hello' && peer && conn && !isGameRunning) {            // host
+            remoteName = String(m.name || 'Rakip').slice(0, 12);
+            startGame('host');
+        } else if (m.t === 'start') {                                       // misafir
+            remoteName = String(m.name || 'Rakip').slice(0, 12);
+            startGame('guest');
+        } else if (m.t === 'in' && gameMode === 'host' && isGameRunning) { // host: misafirin girdisi
+            if (m.a === 'shot') singleShot(1);
+            else if (m.a === 'press') pressRapid(1);
+            else if (m.a === 'release') releaseRapid(1);
+        } else if (m.t === 's' && gameMode === 'guest' && isGameRunning) {  // misafir: durum
+            applySnapshot(m);
+        } else if (m.t === 'over' && gameMode === 'guest' && isGameRunning) {
+            scores = m.sc; updateScoreUI();
+            endGame(m.w);
+        }
+    }
+
+    function sendSnapshot() {
+        if (!conn || !conn.open || !isGameRunning) return;
+        const w = players.map(p => p.weapon ? [+p.weapon.position.x.toFixed(1), +p.weapon.position.y.toFixed(1), +p.weapon.angle.toFixed(3)] : null);
+        const b = bullets.map(x => [Math.round(x.body.position.x), Math.round(x.body.position.y)]);
+        const h = players.map(p => [Math.round(p.timeLeft), p.cooldown ? p.cdLeft : -1, p.rapidPressed ? 1 : 0]);
+        conn.send({ t: 's', w, b, sc: scores, h, ev: pendingEv });
+        pendingEv = [];
+    }
+
+    function applySnapshot(m) {
+        m.w.forEach((a, i) => {
+            const wp = players[i].weapon;
+            if (wp && a) { Body.setPosition(wp, { x: a[0], y: a[1] }); Body.setAngle(wp, a[2]); }
+        });
+        while (bullets.length < m.b.length) {
+            const bd = Bodies.circle(-50, -50, 4, { isSensor: true, render: { fillStyle: '#ffeb3b' } });
+            Composite.add(engine.world, bd);
+            bullets.push({ body: bd });
+        }
+        while (bullets.length > m.b.length) Composite.remove(engine.world, bullets.pop().body);
+        m.b.forEach((a, i) => Body.setPosition(bullets[i].body, { x: a[0], y: a[1] }));
+
+        scores = m.sc; updateScoreUI();
+        applyHud(m.h);
+        m.ev.forEach(playSound);
+    }
+
+    function applyHud(h) {
+        h.forEach((st, i) => {
+            const [tl, cd, pr] = st;
+            const hud = document.getElementById(players[i].hud);
+            const bar = document.getElementById(players[i].bar);
+            if (cd >= 0) {
+                hud.textContent = `TARAMALI DOLUYOR: ${cd}sn`; hud.style.color = "#aaa";
+                bar.style.background = "#555"; bar.style.width = `${((10 - cd) / 10) * 100}%`;
+            } else {
+                bar.style.width = `${Math.max(0, (tl / maxRapidTime) * 100)}%`;
+                if (pr) { hud.textContent = "TARAMALI: ATEŞLENİYOR 🔥"; hud.style.color = "#f44336"; bar.style.background = "#f44336"; }
+                else { hud.textContent = "TARAMALI: HAZIR"; hud.style.color = "#ffeb3b"; bar.style.background = "#ffeb3b"; }
+            }
+        });
+    }
+</script>
+</body>
+</html>

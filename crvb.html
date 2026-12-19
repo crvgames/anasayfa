@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta name="google-site-verification" content="kLCS6z8Lb3jZLTBq6-TJDJSFEFtRTSW3B3IMBYlx5wo" />
+<link rel="icon" href="favicon0.png" type="image/png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CRV Blocks - CRVGAMES</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background-image: linear-gradient(rgba(0, 0, 0, 0.0), rgba(0, 0, 0, 0.0)), url('d.jpeg');
+            background-repeat: no-repeat;
+            background-position: center center;
+            background-attachment: fixed;
+            background-size: cover;
+            color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #fullscreen-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #1e293b;
+            color: #38bdf8;
+            border: 1px solid #334155;
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: all 0.2s ease;
+            z-index: 3000;
+        }
+        #fullscreen-btn:hover {
+            background: #334155;
+            transform: scale(1.05);
+            color: #7dd3fc;
+        }
+        #fullscreen-btn svg {
+            width: 22px;
+            height: 22px;
+            fill: currentColor;
+        }
+
+        h1 {
+            margin: 0 0 8px 0;
+            font-size: 1.8rem;
+            color: #38bdf8;
+            letter-spacing: 2px;
+        }
+        .scoreboard {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+        .score-box {
+            background: #1e293b;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        #game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            position: relative;
+        }
+        #grid {
+            display: grid;
+            grid-template-columns: repeat(8, 42px);
+            grid-template-rows: repeat(8, 42px);
+            gap: 3px;
+            background: #1e293b;
+            padding: 6px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+            border: 2px solid #334155;
+        }
+        .cell {
+            width: 42px;
+            height: 42px;
+            background: #090d16;
+            border-radius: 6px;
+            transition: background 0.15s ease;
+        }
+        .cell.filled {
+            border-radius: 6px;
+            box-shadow: inset 0 2px 4px rgba(255,255,255,0.25);
+        }
+        .cell.highlight {
+            background: rgba(56, 189, 248, 0.4) !important;
+        }
+        #dock {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            background: #1e293b;
+            padding: 10px;
+            border-radius: 12px;
+            height: 110px;
+            width: 360px;
+            border: 2px solid #334155;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+        .piece-slot {
+            width: 100px;
+            height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .mini-grid {
+            display: grid;
+            gap: 2px;
+            cursor: grab;
+            transition: transform 0.1s ease;
+        }
+        .mini-grid:active {
+            cursor: grabbing;
+        }
+        .mini-cell {
+            width: 18px;
+            height: 18px;
+            border-radius: 3px;
+        }
+        .mini-cell.filled {
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.3);
+        }
+
+        #dragging-piece {
+            position: fixed;
+            pointer-events: none;
+            display: none;
+            gap: 3px;
+            z-index: 1000;
+            transform: translate(-50%, -130%);
+        }
+        #dragging-piece .drag-cell {
+            width: 42px;
+            height: 42px;
+            border-radius: 6px;
+            box-shadow: inset 0 2px 4px rgba(255,255,255,0.3), 0 8px 20px rgba(0,0,0,0.6);
+        }
+
+        #game-over {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            border-radius: 12px;
+        }
+        #game-over h2 {
+            font-size: 2.5rem;
+            color: #ef4444;
+            margin-bottom: 10px;
+        }
+        .btn {
+            background: #0284c7;
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 15px;
+            box-shadow: 0 4px 10px rgba(2, 132, 199, 0.4);
+        }
+        .btn:hover {
+            background: #0369a1;
+        }
+    </style>
+</head>
+<body>
+
+    <button id="fullscreen-btn" title="Tam Ekran" onclick="toggleFullScreen()">
+        <svg id="fs-icon" viewBox="0 0 24 24">
+            <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>
+        </svg>
+    </button>
+
+    <h1>CRV BLOCKS</h1>
+    <div class="scoreboard">
+        <div class="score-box">Skor: <span id="score">0</span></div>
+        <div class="score-box">En İyi: <span id="highscore">0</span></div>
+    </div>
+
+    <div id="game-container">
+        <div id="grid"></div>
+        <div id="dock"></div>
+        
+        <div id="game-over">
+            <h2>OYUN BİTTİ</h2>
+            <p>Skorun: <span id="final-score">0</span></p>
+            <button class="btn" onclick="restartGame()">Tekrar Oyna</button>
+        </div>
+    </div>
+
+    <div id="dragging-piece"></div>
+
+<script>
+    const GRID_SIZE = 8;
+    const colors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#8b5cf6', '#ec4899'];
+    
+    let board = Array(GRID_SIZE).fill(0).map(() => Array(GRID_SIZE).fill(null));
+    let score = 0;
+    let highscore = parseInt(localStorage.getItem('crv_blocks_high')) || 0;
+    let currentPieces = [null, null, null];
+
+    const SHAPES = [
+        [[1]], 
+        [[1, 1]], 
+        [[1], [1]], 
+        [[1, 1, 1]], 
+        [[1], [1], [1]], 
+        [[1, 1], [1, 1]], 
+        [[1, 1, 1], [1, 1, 1], [1, 1, 1]], 
+        [[1, 1], [1, 0]], 
+        [[1, 1], [0, 1]], 
+        [[1, 0], [1, 1]],
+        [[0, 1], [1, 1]],
+        [[1, 1, 1], [0, 0, 1]]
+    ];
+
+    document.getElementById('highscore').innerText = highscore;
+
+    const gridEl = document.getElementById('grid');
+    const dockEl = document.getElementById('dock');
+    const scoreEl = document.getElementById('score');
+    const dragEl = document.getElementById('dragging-piece');
+    const fsIcon = document.getElementById('fs-icon');
+
+    function toggleFullScreen() {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(err => {
+                console.log(`Tam ekran modu hatası: ${err.message}`);
+            });
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+        if (document.fullscreenElement) {
+            // Tam ekran simgesi (Daraltma ikonu)
+            fsIcon.innerHTML = '<path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/>';
+        } else {
+            // Normal ekran simgesi (Büyütme ikonu)
+            fsIcon.innerHTML = '<path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>';
+        }
+    });
+
+    let audioCtx = null;
+    function initAudio() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+
+    function playSound(type) {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'pickup') {
+                osc.frequency.setValueAtTime(300, now);
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } else if (type === 'place') {
+                osc.frequency.setValueAtTime(450, now);
+                osc.frequency.exponentialRampToValueAtTime(200, now + 0.1);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'clear') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(350, now);
+                osc.frequency.exponentialRampToValueAtTime(800, now + 0.25);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'gameover') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(250, now);
+                osc.frequency.linearRampToValueAtTime(80, now + 0.5);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                osc.start(now);
+                osc.stop(now + 0.5);
+            }
+        } catch(e) {}
+    }
+
+    function initBoard() {
+        gridEl.innerHTML = '';
+        for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.dataset.row = r;
+                cell.dataset.col = c;
+                gridEl.appendChild(cell);
+            }
+        }
+    }
+
+    function getRandomShape() {
+        const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        return { shape, color };
+    }
+
+    function generatePieces() {
+        for (let i = 0; i < 3; i++) {
+            currentPieces[i] = getRandomShape();
+        }
+        renderDock();
+        checkGameOver();
+    }
+
+    function renderDock() {
+        dockEl.innerHTML = '';
+        currentPieces.forEach((pieceData, index) => {
+            const slot = document.createElement('div');
+            slot.classList.add('piece-slot');
+            if (pieceData) {
+                const miniGrid = document.createElement('div');
+                miniGrid.classList.add('mini-grid');
+                const rows = pieceData.shape.length;
+                const cols = pieceData.shape[0].length;
+                miniGrid.style.gridTemplateColumns = `repeat(${cols}, 18px)`;
+                
+                pieceData.shape.forEach(row => {
+                    row.forEach(val => {
+                        const mCell = document.createElement('div');
+                        mCell.classList.add('mini-cell');
+                        if (val) {
+                            mCell.classList.add('filled');
+                            mCell.style.backgroundColor = pieceData.color;
+                        }
+                        miniGrid.appendChild(mCell);
+                    });
+                });
+                
+                miniGrid.onmousedown = (e) => startDrag(index, e.clientX, e.clientY);
+                miniGrid.ontouchstart = (e) => {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    startDrag(index, touch.clientX, touch.clientY);
+                };
+
+                slot.appendChild(miniGrid);
+            }
+            dockEl.appendChild(slot);
+        });
+    }
+
+    let activeDragIndex = null;
+
+    function startDrag(index, clientX, clientY) {
+        if (!currentPieces[index]) return;
+        activeDragIndex = index;
+        playSound('pickup');
+
+        const piece = currentPieces[index];
+        dragEl.style.display = 'grid';
+        dragEl.style.gridTemplateColumns = `repeat(${piece.shape[0].length}, 42px)`;
+        dragEl.innerHTML = '';
+        
+        piece.shape.forEach(row => {
+            row.forEach(val => {
+                const dCell = document.createElement('div');
+                if (val) {
+                    dCell.classList.add('drag-cell');
+                    dCell.style.backgroundColor = piece.color;
+                } else {
+                    dCell.style.visibility = 'hidden';
+                    dCell.classList.add('drag-cell');
+                }
+                dragEl.appendChild(dCell);
+            });
+        });
+
+        moveDrag(clientX, clientY);
+    }
+
+    function moveDrag(clientX, clientY) {
+        if (activeDragIndex === null) return;
+        dragEl.style.left = clientX + 'px';
+        dragEl.style.top = clientY + 'px';
+
+        clearHighlights();
+        
+        const elementBelow = document.elementFromPoint(clientX, clientY - 50);
+        const cell = elementBelow ? elementBelow.closest('.cell') : null;
+        if (cell) {
+            const r = parseInt(cell.dataset.row);
+            const c = parseInt(cell.dataset.col);
+            const piece = currentPieces[activeDragIndex];
+            if (canPlace(piece.shape, r, c)) {
+                highlightCells(piece.shape, r, c, true);
+            }
+        }
+    }
+
+    function endDrag(clientX, clientY) {
+        if (activeDragIndex === null) return;
+        dragEl.style.display = 'none';
+        clearHighlights();
+
+        const elementBelow = document.elementFromPoint(clientX, clientY - 50);
+        const cell = elementBelow ? elementBelow.closest('.cell') : null;
+
+        if (cell) {
+            const r = parseInt(cell.dataset.row);
+            const c = parseInt(cell.dataset.col);
+            const piece = currentPieces[activeDragIndex];
+
+            if (canPlace(piece.shape, r, c)) {
+                placePiece(piece.shape, piece.color, r, c);
+                currentPieces[activeDragIndex] = null;
+                playSound('place');
+                
+                checkLines();
+                renderBoard();
+                renderDock();
+
+                if (currentPieces.every(p => p === null)) {
+                    generatePieces();
+                } else {
+                    checkGameOver();
+                }
+            }
+        }
+        activeDragIndex = null;
+    }
+
+    window.onmousemove = (e) => moveDrag(e.clientX, e.clientY);
+    window.onmouseup = (e) => endDrag(e.clientX, e.clientY);
+    window.ontouchmove = (e) => {
+        if (activeDragIndex !== null) {
+            const touch = e.touches[0];
+            moveDrag(touch.clientX, touch.clientY);
+        }
+    };
+    window.ontouchend = (e) => {
+        if (activeDragIndex !== null) {
+            const touch = e.changedTouches[0];
+            endDrag(touch.clientX, touch.clientY);
+        }
+    };
+
+    function highlightCells(shape, startR, startC, apply) {
+        const cells = gridEl.children;
+        for (let i = 0; i < shape.length; i++) {
+            for (let j = 0; j < shape[i].length; j++) {
+                if (shape[i][j]) {
+                    let r = startR + i;
+                    let c = startC + j;
+                    if (r < GRID_SIZE && c < GRID_SIZE) {
+                        const idx = r * GRID_SIZE + c;
+                        if (apply) cells[idx].classList.add('highlight');
+                    }
+                }
+            }
+        }
+    }
+
+    function clearHighlights() {
+        Array.from(gridEl.children).forEach(cell => cell.classList.remove('highlight'));
+    }
+
+    function canPlace(shape, r, c) {
+        for (let i = 0; i < shape.length; i++) {
+            for (let j = 0; j < shape[i].length; j++) {
+                if (shape[i][j]) {
+                    let nr = r + i;
+                    let nc = c + j;
+                    if (nr >= GRID_SIZE || nc >= GRID_SIZE || board[nr][nc] !== null) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    function placePiece(shape, color, r, c) {
+        for (let i = 0; i < shape.length; i++) {
+            for (let j = 0; j < shape[i].length; j++) {
+                if (shape[i][j]) {
+                    board[r + i][c + j] = color;
+                }
+            }
+        }
+        score += shape.flat().reduce((a, b) => a + b, 0) * 10;
+        updateScore();
+    }
+
+    function renderBoard() {
+        const cells = gridEl.children;
+        for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+                const idx = r * GRID_SIZE + c;
+                const cell = cells[idx];
+                const val = board[r][c];
+                if (val) {
+                    cell.classList.add('filled');
+                    cell.style.backgroundColor = val;
+                } else {
+                    cell.classList.remove('filled');
+                    cell.style.backgroundColor = '#090d16';
+                }
+            }
+        }
+    }
+
+    function checkLines() {
+        let fullRows = [];
+        let fullCols = [];
+
+        for (let r = 0; r < GRID_SIZE; r++) {
+            if (board[r].every(cell => cell !== null)) fullRows.push(r);
+        }
+        for (let c = 0; c < GRID_SIZE; c++) {
+            if (board.every(row => row[c] !== null)) fullCols.push(c);
+        }
+
+        fullRows.forEach(r => {
+            for (let c = 0; c < GRID_SIZE; c++) board[r][c] = null;
+        });
+        fullCols.forEach(c => {
+            for (let r = 0; r < GRID_SIZE; r++) board[r][c] = null;
+        });
+
+        const clearedCount = fullRows.length + fullCols.length;
+        if (clearedCount > 0) {
+            score += clearedCount * 100 * (clearedCount > 1 ? clearedCount : 1);
+            updateScore();
+            playSound('clear');
+        }
+    }
+
+    function checkGameOver() {
+        const remainingPieces = currentPieces.filter(p => p !== null);
+        if (remainingPieces.length === 0) return;
+
+        let possibleMoveExists = false;
+        for (let piece of remainingPieces) {
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (canPlace(piece.shape, r, c)) {
+                        possibleMoveExists = true;
+                        break;
+                    }
+                }
+                if (possibleMoveExists) break;
+            }
+            if (possibleMoveExists) break;
+        }
+
+        if (!possibleMoveExists) {
+            playSound('gameover');
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('game-over').style.display = 'flex';
+            if (score > highscore) {
+                highscore = score;
+                localStorage.setItem('crv_blocks_high', highscore);
+                document.getElementById('highscore').innerText = highscore;
+            }
+        }
+    }
+
+    function updateScore() {
+        scoreEl.innerText = score;
+        if (score > highscore) {
+            highscore = score;
+            localStorage.setItem('crv_blocks_high', highscore);
+            document.getElementById('highscore').innerText = highscore;
+        }
+    }
+
+    function restartGame() {
+        board = Array(GRID_SIZE).fill(0).map(() => Array(GRID_SIZE).fill(null));
+        score = 0;
+        updateScore();
+        document.getElementById('game-over').style.display = 'none';
+        initBoard();
+        generatePieces();
+    }
+
+    initBoard();
+    generatePieces();
+</script>
+</body>
+</html>

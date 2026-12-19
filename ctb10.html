@@ -1,0 +1,852 @@
+ <!DOCTYPE html>
+<html lang="tr">
+<head>
+ <meta name="google-site-verification" content="kLCS6z8Lb3jZLTBq6-TJDJSFEFtRTSW3B3IMBYlx5wo" />
+ <link rel="icon" href="favicon0.png" type="image/png">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cephede tek başına V1.0</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1a1a1a;
+            color: #fff;
+            font-family: Arial, sans-serif;
+        }
+        /* Üst Panel */
+        #top-bar {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.65);
+            padding: 8px 16px;
+            border-radius: 12px;
+            z-index: 10;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .stats {
+            font-size: 15px;
+            font-weight: bold;
+            display: flex;
+            gap: 12px;
+        }
+        .weapon-btn {
+            background: #444;
+            color: #fff;
+            border: 2px solid #666;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .weapon-btn.active {
+            background: #2196F3;
+            border-color: #fff;
+            box-shadow: 0 0 8px #2196F3;
+        }
+        .weapon-btn.locked {
+            background: #222;
+            color: #888;
+            border-color: #444;
+        }
+
+        /* Başlangıç ve Oyun Bitiş Ekranı */
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+        }
+        #start-screen h1 {
+            font-size: 44px;
+            margin-bottom: 10px;
+            color: #ffeb3b;
+            text-shadow: 0 0 10px rgba(255, 235, 59, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+        .score-info {
+            font-size: 20px;
+            color: #fff;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        
+        /* Mod Seçim Butonları */
+        .mode-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .mode-btn {
+            background: #333;
+            color: #aaa;
+            border: 2px solid #555;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .mode-btn.selected {
+            background: #e91e63;
+            color: #fff;
+            border-color: #fff;
+            box-shadow: 0 0 12px rgba(233, 30, 99, 0.6);
+        }
+
+        .play-btn {
+            padding: 15px 40px;
+            font-size: 24px;
+            font-weight: bold;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #2E7D32, 0 10px 20px rgba(0,0,0,0.4);
+            transition: transform 0.1s;
+        }
+        .play-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #2E7D32;
+        }
+
+        canvas {
+            display: block;
+            background-color: #2e7d32;
+        }
+
+        /* Joystick & Ateş Butonu */
+        #joystick-container {
+            position: absolute;
+            bottom: 40px;
+            left: 40px;
+            width: 120px;
+            height: 120px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            cursor: pointer;
+        }
+        #joystick-knob {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            pointer-events: none;
+        }
+        #fire-btn {
+            position: absolute;
+            bottom: 50px;
+            right: 40px;
+            width: 90px;
+            height: 90px;
+            background: rgba(255, 82, 82, 0.8);
+            border: 3px solid #fff;
+            border-radius: 50%;
+            color: #fff;
+            font-weight: bold;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 15px rgba(255, 82, 82, 0.5);
+            z-index: 10;
+            cursor: pointer;
+        }
+        #fire-btn:active {
+            background: rgba(255, 82, 82, 1);
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+
+<!-- Üst Panel -->
+<div id="top-bar">
+    <div class="stats">
+        <span>Can: <span id="health" style="color:#76ff03;">100</span></span>
+        <span>Skor: <span id="score" style="color:#ffeb3b;">0</span></span>
+        <span>En Yüksek: <span id="highScore" style="color:#ff9800;">0</span></span>
+        <span>Altın: 🪙<span id="gold" style="color:#ffd700;">0</span></span>
+    </div>
+    <div style="border-left: 2px solid #555; height: 25px;"></div>
+    <button class="weapon-btn active" id="btn-single" onclick="selectWeapon('single')">Tekli</button>
+    <button class="weapon-btn locked" id="btn-double" onclick="selectWeapon('double')">Çiftli (30🪙)</button>
+    <button class="weapon-btn locked" id="btn-auto" onclick="selectWeapon('auto')">Taramalı (50🪙)</button>
+</div>
+
+<!-- Başlangıç / Game Over Ekranı -->
+<div id="start-screen">
+    <h1 id="screen-title">Cephede tek başına V1.0</h1>
+    <div class="score-info" id="screen-score">En Yüksek Skor: <span id="start-high-score">0</span></div>
+    
+    <!-- Oyun Modu Seçimi -->
+    <div class="mode-container">
+        <button class="mode-btn selected" id="mode-normal" onclick="setGameMode('normal')">Normal Mod</button>
+        <button class="mode-btn" id="mode-hard" onclick="setGameMode('hard')">🔥 Zor Mod (Sadece Boss)</button>
+    </div>
+
+    <button class="play-btn" id="start-btn" onclick="startGame()">OYUNU BAŞLAT</button>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="joystick-container">
+    <div id="joystick-knob"></div>
+</div>
+<div id="fire-btn">ATEŞ</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+const healthEl = document.getElementById("health");
+const scoreEl = document.getElementById("score");
+const highScoreEl = document.getElementById("highScore");
+const goldEl = document.getElementById("gold");
+
+const startScreen = document.getElementById("start-screen");
+const screenTitle = document.getElementById("screen-title");
+const screenScore = document.getElementById("screen-score");
+const startHighScoreEl = document.getElementById("start-high-score");
+const startBtn = document.getElementById("start-btn");
+
+// Yerel Hafızadan Verileri Çekme
+let highScore = localStorage.getItem("cephedeHighScore") ? parseInt(localStorage.getItem("cephedeHighScore")) : 0;
+let gold = localStorage.getItem("cephedeGold") ? parseInt(localStorage.getItem("cephedeGold")) : 0;
+let unlockedWeapons = localStorage.getItem("cephedeWeapons") 
+    ? JSON.parse(localStorage.getItem("cephedeWeapons")) 
+    : { single: true, double: false, auto: false };
+
+highScoreEl.textContent = highScore;
+startHighScoreEl.textContent = highScore;
+goldEl.textContent = gold;
+
+// Açılmış Silah Butonlarını Güncelle
+function loadSavedData() {
+    if (unlockedWeapons.double) {
+        const btn = document.getElementById('btn-double');
+        btn.textContent = "Çiftli";
+        btn.classList.remove('locked');
+    }
+    if (unlockedWeapons.auto) {
+        const btn = document.getElementById('btn-auto');
+        btn.textContent = "Taramalı";
+        btn.classList.remove('locked');
+    }
+}
+loadSavedData();
+
+// Oyun Modu
+let currentGameMode = 'normal';
+
+function setGameMode(mode) {
+    currentGameMode = mode;
+    document.getElementById('mode-normal').classList.toggle('selected', mode === 'normal');
+    document.getElementById('mode-hard').classList.toggle('selected', mode === 'hard');
+}
+
+// SES MOTORU (Web Audio API)
+let audioCtx = null;
+function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playShootSound() {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.12);
+}
+
+function playStepSound() {
+    if (!audioCtx) return;
+    const now = Date.now();
+    if (now - lastStepTime < 280) return;
+    lastStepTime = now;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.08);
+}
+let lastStepTime = 0;
+
+function playHitSound() {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(60, audioCtx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.08);
+}
+
+function playCoinSound() {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+    osc.frequency.setValueAtTime(1200, audioCtx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+}
+
+function playGameOverSound() {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+    osc.frequency.linearRampToValueAtTime(50, audioCtx.currentTime + 0.6);
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.6);
+}
+
+// Canvas Boyutlandırma
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+// Oyun Durumu
+let isGameStarted = false;
+let isGameOver = false;
+let isFiring = false;
+let totalSpawnedEnemies = 0;
+
+const keys = {};
+const mouse = { x: canvas.width / 2 + 100, y: canvas.height / 2 };
+
+// Silahlar
+let currentWeapon = 'single';
+
+// Joystick
+const joystickContainer = document.getElementById("joystick-container");
+const joystickKnob = document.getElementById("joystick-knob");
+let joystickActive = false;
+let joystickVector = { x: 0, y: 0 };
+let joystickTouchId = null;
+
+// Oyuncu
+const player = {
+    x: canvas.width / 2,
+    y: canvas.height / 2,
+    radius: 18,
+    speed: 4.5,
+    color: "#2196F3",
+    hp: 100,
+    maxHp: 100,
+    score: 0,
+    lastShot: 0,
+    fireRate: 200,
+    angle: 0,
+    walkCycle: 0
+};
+
+// Diziler
+let bullets = [];
+let enemies = [];
+let coins = [];
+
+// Oyunu Başlat
+function startGame() {
+    initAudio();
+    startScreen.style.display = "none";
+    isGameStarted = true;
+    resetGame();
+}
+
+// Silah Seçimi
+function selectWeapon(type) {
+    if (type === 'double' && !unlockedWeapons.double) {
+        if (gold >= 30) {
+            gold -= 30;
+            unlockedWeapons.double = true;
+            localStorage.setItem("cephedeGold", gold);
+            localStorage.setItem("cephedeWeapons", JSON.stringify(unlockedWeapons));
+            goldEl.textContent = gold;
+            document.getElementById('btn-double').textContent = "Çiftli";
+            document.getElementById('btn-double').classList.remove('locked');
+        } else return;
+    }
+
+    if (type === 'auto' && !unlockedWeapons.auto) {
+        if (gold >= 50) {
+            gold -= 50;
+            unlockedWeapons.auto = true;
+            localStorage.setItem("cephedeGold", gold);
+            localStorage.setItem("cephedeWeapons", JSON.stringify(unlockedWeapons));
+            goldEl.textContent = gold;
+            document.getElementById('btn-auto').textContent = "Taramalı";
+            document.getElementById('btn-auto').classList.remove('locked');
+        } else return;
+    }
+
+    currentWeapon = type;
+    document.querySelectorAll('.weapon-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('btn-' + type).classList.add('active');
+
+    player.fireRate = (currentWeapon === 'auto') ? 100 : 200;
+}
+
+// Klavye & Fare Dinleyicileri
+window.addEventListener("keydown", e => keys[e.key.toLowerCase()] = true);
+window.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+canvas.addEventListener("mousemove", e => {
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - rect.left;
+    mouse.y = e.clientY - rect.top;
+});
+
+canvas.addEventListener("mousedown", e => {
+    if (e.target === canvas) {
+        isFiring = true;
+        handleShooting();
+    }
+});
+window.addEventListener("mouseup", () => isFiring = false);
+
+// Ateş Butonu
+const fireBtn = document.getElementById("fire-btn");
+fireBtn.addEventListener("touchstart", e => { e.preventDefault(); isFiring = true; handleShooting(); });
+fireBtn.addEventListener("touchend", () => isFiring = false);
+fireBtn.addEventListener("mousedown", e => { e.preventDefault(); isFiring = true; handleShooting(); });
+
+function handleShooting() {
+    if (!isGameStarted || isGameOver) return;
+
+    let targetX = mouse.x;
+    let targetY = mouse.y;
+
+    if (enemies.length > 0) {
+        let nearest = enemies[0];
+        let minDist = Math.hypot(enemies[0].x - player.x, enemies[0].y - player.y);
+        enemies.forEach(en => {
+            const d = Math.hypot(en.x - player.x, en.y - player.y);
+            if (d < minDist) { minDist = d; nearest = en; }
+        });
+        targetX = nearest.x;
+        targetY = nearest.y;
+    }
+
+    shootBullet(player.x, player.y, targetX, targetY, false);
+}
+
+function shootBullet(fromX, fromY, targetX, targetY, isEnemy, isBoss = false) {
+    const now = Date.now();
+    if (!isEnemy && now - player.lastShot < player.fireRate) return;
+    if (!isEnemy) {
+        player.lastShot = now;
+        playShootSound();
+    }
+
+    const angle = Math.atan2(targetY - fromY, targetX - fromX);
+
+    if (!isEnemy && currentWeapon === 'double') {
+        const perpAngle = angle + Math.PI / 2;
+        const offset = 10;
+        bullets.push(
+            { x: fromX + Math.cos(perpAngle) * offset, y: fromY + Math.sin(perpAngle) * offset, vx: Math.cos(angle) * 9, vy: Math.sin(angle) * 9, radius: 5, color: "#ffeb3b", isEnemy: false, damage: 20 },
+            { x: fromX - Math.cos(perpAngle) * offset, y: fromY - Math.sin(perpAngle) * offset, vx: Math.cos(angle) * 9, vy: Math.sin(angle) * 9, radius: 5, color: "#ffeb3b", isEnemy: false, damage: 20 }
+        );
+    } else {
+        bullets.push({
+            x: fromX,
+            y: fromY,
+            vx: Math.cos(angle) * (isEnemy ? (isBoss ? 6 : 5) : 9),
+            vy: Math.sin(angle) * (isEnemy ? (isBoss ? 6 : 5) : 9),
+            radius: isBoss ? 10 : 5,
+            color: isEnemy ? (isBoss ? "#e91e63" : "#ff5252") : "#ffeb3b",
+            isEnemy: isEnemy,
+            damage: isEnemy ? (isBoss ? 30 : 10) : 20
+        });
+    }
+}
+
+// Joystick Olayları
+function handleJoystickStart(clientX, clientY, touchId = null) {
+    joystickActive = true;
+    joystickTouchId = touchId;
+    updateJoystickPosition(clientX, clientY);
+}
+
+function updateJoystickPosition(clientX, clientY) {
+    const rect = joystickContainer.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    const deltaX = clientX - centerX;
+    const deltaY = clientY - centerY;
+    const distance = Math.hypot(deltaX, deltaY);
+    const maxRadius = rect.width / 2;
+
+    const angle = Math.atan2(deltaY, deltaX);
+    const limitedDistance = Math.min(distance, maxRadius);
+
+    const knobX = Math.cos(angle) * limitedDistance;
+    const knobY = Math.sin(angle) * limitedDistance;
+
+    joystickKnob.style.transform = `translate(${knobX}px, ${knobY}px)`;
+    joystickVector = { x: knobX / maxRadius, y: knobY / maxRadius };
+}
+
+function resetJoystick() {
+    joystickActive = false;
+    joystickTouchId = null;
+    joystickVector = { x: 0, y: 0 };
+    joystickKnob.style.transform = `translate(0px, 0px)`;
+}
+
+joystickContainer.addEventListener("touchstart", e => { e.preventDefault(); const t = e.changedTouches[0]; handleJoystickStart(t.clientX, t.clientY, t.identifier); });
+window.addEventListener("touchmove", e => { if (!joystickActive) return; for (let i = 0; i < e.changedTouches.length; i++) { if (e.changedTouches[i].identifier === joystickTouchId) { updateJoystickPosition(e.changedTouches[i].clientX, e.changedTouches[i].clientY); break; } } });
+window.addEventListener("touchend", e => { for (let i = 0; i < e.changedTouches.length; i++) { if (e.changedTouches[i].identifier === joystickTouchId) { resetJoystick(); break; } } });
+joystickContainer.addEventListener("mousedown", e => { e.preventDefault(); handleJoystickStart(e.clientX, e.clientY); });
+window.addEventListener("mousemove", e => { if (joystickActive && joystickTouchId === null) updateJoystickPosition(e.clientX, e.clientY); });
+window.addEventListener("mouseup", () => { if (joystickActive && joystickTouchId === null) resetJoystick(); });
+
+// Düşman Bot & Boss Oluşturma
+function spawnEnemy() {
+    if (!isGameStarted || isGameOver || enemies.length >= 7) return;
+
+    totalSpawnedEnemies++;
+
+    const isBoss = (currentGameMode === 'hard') ? true : (totalSpawnedEnemies % 20 === 0);
+
+    const radius = isBoss ? 54 : 18; 
+    let x, y;
+    if (Math.random() < 0.5) {
+        x = Math.random() < 0.5 ? -radius : canvas.width + radius;
+        y = Math.random() * canvas.height;
+    } else {
+        x = Math.random() * canvas.width;
+        y = Math.random() < 0.5 ? -radius : canvas.height + radius;
+    }
+
+    enemies.push({
+        x: x, 
+        y: y, 
+        radius: radius, 
+        speed: isBoss ? 1.4 : 2, 
+        color: isBoss ? "#8e24aa" : "#f44336", 
+        hp: isBoss ? 300 : 80,
+        maxHp: isBoss ? 300 : 80, 
+        lastShot: 0, 
+        angle: 0, 
+        walkCycle: 0,
+        isBoss: isBoss
+    });
+}
+setInterval(spawnEnemy, 1800);
+
+// Oyunu Sıfırlama
+function resetGame() {
+    player.x = canvas.width / 2;
+    player.y = canvas.height / 2;
+    player.hp = player.maxHp;
+    player.score = 0;
+    player.walkCycle = 0;
+    totalSpawnedEnemies = 0;
+    
+    bullets = [];
+    enemies = [];
+    coins = [];
+    
+    healthEl.textContent = player.hp;
+    scoreEl.textContent = player.score;
+    goldEl.textContent = gold;
+    
+    isGameOver = false;
+}
+
+// İnsan Çizimi
+function drawHuman(x, y, radius, color, angle, walkCycle = 0, isBoss = false) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    const scale = isBoss ? 3 : 1;
+    const legOffset = Math.sin(walkCycle) * (8 * scale);
+
+    // Bacaklar
+    ctx.fillStyle = "#333";
+    ctx.fillRect((-18 + 2) * scale, (-12 + legOffset / scale) * scale, 8 * scale, 14 * scale);
+    ctx.fillRect((-18 + 2) * scale, (2 - legOffset / scale) * scale, 8 * scale, 14 * scale);
+
+    // Omuzlar
+    ctx.fillStyle = color;
+    ctx.fillRect(-5 * scale, (-18 - 3) * scale, 10 * scale, 6 * scale);
+    ctx.fillRect(-5 * scale, (18 - 3) * scale, 10 * scale, 6 * scale);
+
+    // Gövde
+    ctx.beginPath();
+    ctx.arc(0, 0, (18 - 3) * scale, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 2 * scale;
+    ctx.strokeStyle = "#000";
+    ctx.stroke();
+
+    // Kafa
+    ctx.beginPath();
+    ctx.arc(-2 * scale, 0, (18 - 7) * scale, 0, Math.PI * 2);
+    ctx.fillStyle = isBoss ? "#d1c4e9" : "#ffe0bd";
+    ctx.fill();
+
+    // Gözler
+    ctx.fillStyle = isBoss ? "#ff1744" : "#000";
+    ctx.beginPath();
+    ctx.arc(4 * scale, -4 * scale, 2 * scale, 0, Math.PI * 2);
+    ctx.arc(4 * scale, 4 * scale, 2 * scale, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+// Güncelleme Mantığı
+function update() {
+    if (!isGameStarted || isGameOver) return;
+
+    if (isFiring && currentWeapon === 'auto') {
+        handleShooting();
+    }
+
+    if (player.hp <= 0) {
+        isGameOver = true;
+        player.hp = 0;
+        healthEl.textContent = 0;
+        playGameOverSound();
+
+        if (player.score > highScore) {
+            highScore = player.score;
+            localStorage.setItem("cephedeHighScore", highScore);
+            highScoreEl.textContent = highScore;
+            startHighScoreEl.textContent = highScore;
+        }
+
+        screenTitle.textContent = "OYUN BİTTİ!";
+        screenScore.innerHTML = "Skorun: " + player.score + " | En Yüksek Skor: " + highScore;
+        startBtn.textContent = "YENİDEN BAŞLAT";
+        startScreen.style.display = "flex";
+        return;
+    }
+
+    // Hareket Kontrolü
+    let isMoving = false;
+    let dx = 0; let dy = 0;
+
+    if (keys["w"] || keys["arrowup"]) dy -= 1;
+    if (keys["s"] || keys["arrowdown"]) dy += 1;
+    if (keys["a"] || keys["arrowleft"]) dx -= 1;
+    if (keys["d"] || keys["arrowright"]) dx += 1;
+
+    if (joystickActive) { dx = joystickVector.x; dy = joystickVector.y; }
+
+    if (dx !== 0 || dy !== 0) {
+        isMoving = true;
+        const len = Math.hypot(dx, dy);
+        if (!joystickActive && len > 1) { dx /= len; dy /= len; }
+
+        player.x += dx * player.speed;
+        player.y += dy * player.speed;
+
+        player.x = Math.max(player.radius, Math.min(canvas.width - player.radius, player.x));
+        player.y = Math.max(player.radius, Math.min(canvas.height - player.radius, player.y));
+        playStepSound();
+    }
+
+    player.walkCycle = isMoving ? player.walkCycle + 0.2 : 0;
+
+    // Nişan Açısı
+    if (joystickActive && (dx !== 0 || dy !== 0)) {
+        player.angle = Math.atan2(dy, dx);
+    } else {
+        player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+    }
+
+    // Mermileri Güncelle
+    for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.x += b.vx; b.y += b.vy;
+
+        if (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height) {
+            bullets.splice(i, 1);
+            continue;
+        }
+
+        if (!b.isEnemy) {
+            for (let j = enemies.length - 1; j >= 0; j--) {
+                const en = enemies[j];
+                if (Math.hypot(b.x - en.x, b.y - en.y) < b.radius + en.radius) {
+                    en.hp -= b.damage;
+                    playHitSound();
+                    bullets.splice(i, 1);
+                    if (en.hp <= 0) {
+                        if (en.isBoss) {
+                            for (let k = 0; k < 10; k++) {
+                                const angle = (Math.PI * 2 / 10) * k;
+                                const dist = 25 + Math.random() * 20;
+                                coins.push({ x: en.x + Math.cos(angle) * dist, y: en.y + Math.sin(angle) * dist, radius: 8 });
+                            }
+                            player.score += 50;
+                        } else {
+                            coins.push({ x: en.x, y: en.y, radius: 8 });
+                            player.score += 10;
+                        }
+                        enemies.splice(j, 1);
+                        scoreEl.textContent = player.score;
+                    }
+                    break;
+                }
+            }
+        } else {
+            if (Math.hypot(b.x - player.x, b.y - player.y) < b.radius + player.radius) {
+                player.hp -= b.damage;
+                healthEl.textContent = Math.max(0, player.hp);
+                playHitSound();
+                bullets.splice(i, 1);
+            }
+        }
+    }
+
+    // Altın Toplama
+    for (let i = coins.length - 1; i >= 0; i--) {
+        const c = coins[i];
+        if (Math.hypot(player.x - c.x, player.y - c.y) < player.radius + c.radius) {
+            gold += 1;
+            goldEl.textContent = gold;
+            localStorage.setItem("cephedeGold", gold); // Altın hafızaya kaydedilir
+            playCoinSound();
+            coins.splice(i, 1);
+        }
+    }
+
+    // Düşmanları Güncelle
+    const now = Date.now();
+    enemies.forEach(en => {
+        en.angle = Math.atan2(player.y - en.y, player.x - en.x);
+        en.x += Math.cos(en.angle) * en.speed;
+        en.y += Math.sin(en.angle) * en.speed;
+        en.walkCycle += 0.15;
+
+        if (now - en.lastShot > (en.isBoss ? 1200 : 1500)) {
+            shootBullet(en.x, en.y, player.x, player.y, true, en.isBoss);
+            en.lastShot = now;
+        }
+    });
+}
+
+// Çizim
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (!isGameStarted) return;
+
+    // Altınlar
+    coins.forEach(c => {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffd700";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#b8860b";
+        ctx.stroke();
+    });
+
+    // Mermiler
+    bullets.forEach(b => {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+        ctx.fillStyle = b.color;
+        ctx.fill();
+    });
+
+    // Düşmanlar & Boss
+    enemies.forEach(en => {
+        drawHuman(en.x, en.y, en.radius, en.color, en.angle, en.walkCycle, en.isBoss);
+        
+        // Can Barı
+        const barWidth = en.isBoss ? 80 : 30;
+        const barHeight = en.isBoss ? 8 : 6;
+        const offsetY = en.isBoss ? 70 : 28;
+
+        ctx.fillStyle = "#000";
+        ctx.fillRect(en.x - barWidth / 2, en.y - offsetY, barWidth, barHeight);
+        ctx.fillStyle = en.isBoss ? "#ab47bc" : "#ff1744";
+        ctx.fillRect(en.x - barWidth / 2, en.y - offsetY, (en.hp / en.maxHp) * barWidth, barHeight);
+    });
+
+    // Oyuncu
+    drawHuman(player.x, player.y, player.radius, player.color, player.angle, player.walkCycle, false);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(player.x - 20, player.y - 35, 40, 6);
+    ctx.fillStyle = "#76ff03";
+    ctx.fillRect(player.x - 20, player.y - 35, (player.hp / player.maxHp) * 40, 6);
+}
+
+// Oyun Döngüsü
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
